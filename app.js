@@ -307,8 +307,8 @@ const avatarOf = (m) => (m?.avatar ? avatarSVG(m.avatar) : `<span>${esc(m?.emoji
 /* ============ 🧠 상태 ============ */
 const freshMe = () => ({ name: "", avatar: randomAvatar(), pos: null, answers: ["", "", "", ""] });
 let me = freshMe();
-let editingPostId = null;   // 수정 중인 이야기 (이 휴대폰에서 쓴 공개 글 또는 생일 4자리 확인을 마친 글)
-let editingHasPin = false;  // 수정 중인 글에 이미 생일 4자리가 있는지 (있으면 비공개로 올릴 때 다시 묻지 않아요)
+let editingPostId = null;   // 수정 중인 이야기 (이 휴대폰에서 쓴 공개 글 또는 비밀번호 확인을 마친 글)
+let editingHasPin = false;  // 수정 중인 글에 이미 비밀번호가 있는지 (있으면 비공개로 올릴 때 다시 묻지 않아요)
 let specStage = null;       // 단계 이름을 눌러서 보고 있는 설명 (null이면 내 위치 설명)
 let allPosts = [];
 let filterType = "all";
@@ -355,14 +355,14 @@ function posBadge(p) {
 const miniSpec = (p) => `<div class="mini-spec">${TYPES.map((_, i) => `<i style="${typeStyle(i)}"></i>`).join("")}${p !== null ? `<span class="dot" style="left:${posLeft(p)}%"></span>` : ""}</div>
   <div class="mini-labels">${TYPES.map((t) => `<span>${t.key}</span>`).join("")}</div>`;
 
-// 🔐 내 글 비밀번호 = 생일 4자리 (월월일일, 예: 0828). 그대로 저장하지 않고 암호처럼 바꿔서 저장해요.
-const PIN_RE = /^(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/;
+// 🔐 내 글 비밀번호 = 숫자 4자리 (아무 숫자나, 예: 0828). 그대로 저장하지 않고 암호처럼 바꿔서 저장해요.
+const PIN_RE = /^\d{4}$/;
 const randomSalt = () => [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, "0")).join("");
 async function hashPin(pin, salt) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}:${pin}`));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const pinInputHTML = (id) => `<input type="tel" inputmode="numeric" maxlength="4" class="pin-input notranslate" translate="no" id="${id}" autocomplete="off" aria-label="생일 4자리">`;
+const pinInputHTML = (id) => `<input type="tel" inputmode="numeric" maxlength="4" class="pin-input notranslate" translate="no" id="${id}" autocomplete="off" aria-label="비밀번호 숫자 4자리">`;
 function bindPinInput(el) { el.addEventListener("input", () => { el.value = el.value.replace(/\D/g, "").slice(0, 4); }); }
 
 
@@ -675,9 +675,9 @@ const BOARD_SLIDES = [
   () => chap("마음 나누기", bigChip("🤍 공감"), "공감 전하기",
     "마음을 전해요. 이야기 하나에 한 번 누를 수 있어요."),
   () => chap("마음 나누기", bigChip("⋯"), "내 이야기 고치기",
-    "공개 이야기는 쓴 휴대폰에서 고칠 수 있어요. 비공개 이야기는 <b>생일 4자리</b>로 열어요."),
+    "공개 이야기는 쓴 휴대폰에서 고칠 수 있어요. 비공개 이야기는 <b>비밀번호(숫자 4자리)</b>로 열어요."),
   () => chap("알아 두세요", `<div class="big-emo">💡</div>`, "비공개 이야기",
-    "") .replace('<p class="ch-text"></p>', noteBox("비공개 이야기는 글이 흐리게 가려져 있어요. 쓴 사람만 생일 4자리로 볼 수 있어요.")),
+    "") .replace('<p class="ch-text"></p>', noteBox("비공개 이야기는 글이 흐리게 가려져 있어요. 쓴 사람만 비밀번호(숫자 4자리)로 볼 수 있어요.")),
   () => chap("알아 두세요", `<div class="big-emo">💡</div>`, "관리자는 삭제만",
     "").replace('<p class="ch-text"></p>', noteBox("관리자는 이야기를 <b>삭제만</b> 할 수 있어요.")),
   () => chap("", `<div class="big-emo">🤍</div>`, "이제 이야기를 만나 볼까요?",
@@ -691,7 +691,7 @@ const HELP_HTML = () => `<div class="big-emo">🧭</div><h2>도움말</h2>
       <li><b>아바타 만들기</b><br>모양·색·표정을 골라 나의 캐릭터를 꾸미고 별명을 써요.</li>
       <li><b>나의 지금 마음 확인하기</b><br>4단계 막대에서 지금 내 마음과 가장 가까운 곳을 눌러요.</li>
       <li><b>나의 이야기 쓰기</b><br>한국에서의 생활을 떠올리며 질문 4개에 답해요.</li>
-      <li><b>이야기 올리기</b><br>공개로 올리거나, 생일 4자리를 넣고 비공개로 올려요.</li>
+      <li><b>이야기 올리기</b><br>공개로 올리거나, 숫자 4자리 비밀번호를 정하고 비공개로 올려요.</li>
     </ol></div>
   <div class="help-sec"><h3>문화적응 4단계</h3>
     <p>심리학자 <b>존 베리(John W. Berry)</b>는 새로운 나라에서 살아가는 사람의 마음을 <b>두 가지 질문</b>으로 살펴봤어요.</p>
@@ -982,7 +982,7 @@ $("#share-btn").onclick = () => {
 };
 // 공유 창 (7차): 큰 버튼 2개 — [공개로 올리기] 분홍 / [비공개로 올리기] 아이스 블루
 // 공개: 누르면 바로 올라가요 (쓴 휴대폰에서 수정 가능) → 완료 창
-// 비공개: 비밀번호(생일 4자리) 창 → 올라가면 완료 창 (이미 생일 4자리가 있는 글을 수정할 때는 다시 묻지 않아요)
+// 비공개: 비밀번호(숫자 4자리) 창 → 올라가면 완료 창 (이미 비밀번호가 있는 글을 수정할 때는 다시 묻지 않아요)
 function openShareSheet() {
   const editing = !!editingPostId;
   openSheet(`<div class="share-sheet">
@@ -1011,8 +1011,8 @@ function openPinSheet() {
     <h2>비밀번호 정하기</h2>
     <p class="muted center">비공개 글은 이 비밀번호로 다시 보거나 수정하거나 공개로 바꿀 수 있어요.</p>
     <div class="pin-field">
-      <span class="field-label">생일 4자리</span>
-      <small>예: 8월 28일이면 0828</small>
+      <span class="field-label">숫자 4자리</span>
+      <small>예: 0828 · 잊지 않을 숫자로 정해 주세요</small>
       ${pinInputHTML("sh-pin")}
       <button type="button" class="btn btn-ice" id="sh-priv-go">비공개로 올리기</button>
     </div>
@@ -1021,7 +1021,7 @@ function openPinSheet() {
   setTimeout(() => $("#sh-pin")?.focus(), 300);
   $("#sh-priv-go").onclick = () => {
     const pin = $("#sh-pin").value;
-    if (!PIN_RE.test(pin)) { toast("생일 4자리를 넣어 주세요 (예: 0828)"); $("#sh-pin").focus(); return; }
+    if (!PIN_RE.test(pin)) { toast("숫자 4자리를 넣어 주세요 (예: 0828)"); $("#sh-pin").focus(); return; }
     submitStory(true, pin);
   };
 }
@@ -1033,7 +1033,7 @@ async function submitStory(isPrivate, pin = "") {
       name: me.name.trim(), avatar: normAv(me.avatar), pos: me.pos, type: TYPES[posStage(me.pos)].key,
       answers: me.answers.map((a) => (a || "").trim()), lang: currentLang()
     };
-    // 비공개로 올릴 때만 생일 4자리를 암호처럼 바꿔서 저장해요
+    // 비공개로 올릴 때만 비밀번호를 암호처럼 바꿔서 저장해요
     const pinData = pin ? await (async () => { const pinSalt = randomSalt(); return { pinSalt, pinHash: await hashPin(pin, pinSalt) }; })() : {};
     if (editing) {
       await updateDoc(doc(db, "posts", editingPostId), { family: [member], private: isPrivate, v: POST_V, ...pinData });
@@ -1057,7 +1057,7 @@ async function submitStory(isPrivate, pin = "") {
 function openDoneSheet(avatar, editing, isPrivate) {
   const title = editing ? "수정을 마쳤어요!" : isPrivate ? "비공개로 올라갔어요" : "이야기가 올라갔어요!";
   const text = isPrivate
-    ? "글은 다른 사람에게 보이지 않고, 아바타와 내 위치만 함께 있어요. 생일 4자리로 언제든 다시 볼 수 있어요."
+    ? "글은 다른 사람에게 보이지 않고, 아바타와 내 위치만 함께 있어요. 비밀번호로 언제든 다시 볼 수 있어요."
     : "이 휴대폰에서 언제든 수정할 수 있어요. 모두의 이야기에서 다른 사람들의 이야기도 읽어 보세요.";
   openSheet(`<div class="done-sheet center">
     <div class="av-big">${avatarSVG(avatar)}</div>
@@ -1228,8 +1228,8 @@ $("#feed-list").addEventListener("click", async (e) => {
   if (m) openPostMenu(m.dataset.more);
 });
 
-/* ============ ⋯ 내 이야기 열기 (생일 4자리) / 관리자 삭제 ============ */
-// ⋯ 메뉴: 이 휴대폰에서 쓴 공개 글 → 바로 수정 / 비공개 글 → 생일 4자리 / 그 밖 → 관리자 삭제만
+/* ============ ⋯ 내 이야기 열기 (비밀번호 숫자 4자리) / 관리자 삭제 ============ */
+// ⋯ 메뉴: 이 휴대폰에서 쓴 공개 글 → 바로 수정 / 비공개 글 → 비밀번호 / 그 밖 → 관리자 삭제만
 function openPostMenu(id) {
   const p = allPosts.find((x) => x.id === id); if (!p) return;
   const mine = store.get("my-posts", []).includes(id);
@@ -1258,7 +1258,7 @@ function openPostMenu(id) {
     return;
   }
   openSheet(`<h3>내 이야기 열기</h3>
-    <p class="muted center">내 이야기라면 <b>생일 4자리</b>를 넣어 주세요.<br>다시 보기·수정·공개 바꾸기·삭제를 할 수 있어요.</p>
+    <p class="muted center">내 이야기라면 <b>비밀번호(숫자 4자리)</b>를 넣어 주세요.<br>다시 보기·수정·공개 바꾸기·삭제를 할 수 있어요.</p>
     ${pinInputHTML("pm-pin")}
     <div class="action-list">
       <button class="btn btn-primary" id="pm-open">열기</button>
@@ -1269,8 +1269,8 @@ function openPostMenu(id) {
   bindPinInput(input);
   const tryOpen = async () => {
     const pin = input.value;
-    if (pin.length !== 4) { toast("생일 4자리를 넣어 주세요 (예: 0828)"); input.focus(); return; }
-    if ((await hashPin(pin, p.pinSalt)) !== p.pinHash) { toast("생일 4자리가 맞지 않아요"); input.select(); return; }
+    if (pin.length !== 4) { toast("숫자 4자리를 넣어 주세요 (예: 0828)"); input.focus(); return; }
+    if ((await hashPin(pin, p.pinSalt)) !== p.pinHash) { toast("비밀번호가 맞지 않아요"); input.select(); return; }
     openOwnerSheet(p.id);
   };
   $("#pm-open").onclick = tryOpen;
@@ -1279,7 +1279,7 @@ function openPostMenu(id) {
   $("#pm-admin").onclick = () => openAdminDelete(id);
   setTimeout(() => input.focus(), 50);
 }
-// 생일 4자리 확인을 마친 글쓴이만 여기까지 와요
+// 비밀번호 확인을 마친 글쓴이만 여기까지 와요
 function openOwnerSheet(id) {
   const p = allPosts.find((x) => x.id === id); if (!p) { closeSheet(); return; }
   const m = (p.family || [])[0] || {};
