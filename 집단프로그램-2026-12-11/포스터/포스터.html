@@ -3,62 +3,152 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=1122">
-<title>12월 문화적응 프로그램 포스터</title>
+<title>12월 문화적응 집단상담 포스터</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gowun+Dodum&family=Shantell+Sans:wght@400;500;600&display=block" rel="stylesheet">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 1122px; height: 1402px; overflow: hidden; background: #faf7f2; }
-  .poster {
-    position: relative; width: 1122px; height: 1402px;
-    background: url("_조각/바탕.png") no-repeat 0 0 / 1122px 1402px;
-    font-family: "Gaegu", cursive; color: #141418;
-    word-break: keep-all;
+  :root {
+    --paper: #faf7f2;
+    --ink: #18181c;
+    --blue: #4632cd;
+    --sub: #6a6680;
+    --lav: #ece5f6;
+    --ko-hand: "Gaegu", cursive;
+    --ko: "Gowun Dodum", sans-serif;
+    --en: "Shantell Sans", cursive;
   }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1122px; height: 1402px; overflow: hidden; background: var(--paper); }
+  .poster { position: relative; width: 1122px; height: 1402px; color: var(--ink); word-break: keep-all; }
   .abs { position: absolute; }
   .mul { position: absolute; mix-blend-mode: multiply; }
-  .center { position: absolute; left: 300px; width: 536px; text-align: center; }
+  svg.paths { position: absolute; inset: 0; }
+  .c { position: absolute; left: 0; width: 1122px; text-align: center; }
 
-  .community { top: 438px; font-size: 46px; letter-spacing: 1px; }
-  .title { top: 492px; font-size: 64px; line-height: 70px; letter-spacing: .5px; }
-  .ko-sub { top: 642px; font-size: 30px; color: #3a33b8; font-weight: 700; }
+  /* 글자 */
+  .eyebrow { top: 352px; font-family: var(--en); font-size: 27px; font-weight: 500; letter-spacing: .5px; }
+  .eyebrow .x { color: var(--blue); margin: 0 14px; }
+  .eyebrow .ko { font-family: var(--ko); font-size: 28px; }
 
-  .pill-text {
-    top: 708px; height: 92px; display: flex; align-items: center; justify-content: center;
-    gap: 12px; font-size: 36px; white-space: nowrap;
+  .title-ko { top: 398px; font-family: var(--ko-hand); font-weight: 700; font-size: 112px; line-height: 1.1; letter-spacing: -4px; word-spacing: 14px; }
+  .title-en { top: 548px; font-family: var(--en); font-weight: 500; font-size: 38px; letter-spacing: .3px; }
+
+  .tag-ko { top: 628px; font-family: var(--ko); font-size: 30px; }
+  .tag-en { top: 670px; font-family: var(--en); font-size: 22px; color: var(--sub); }
+
+  .when {
+    position: absolute; left: 221px; top: 730px; width: 680px; height: 136px;
+    display: flex; align-items: center; justify-content: center; gap: 56px;
   }
-  .pill-text img { width: 34px; height: 34px; }
-  .pill-text .gap { width: 14px; }
+  .when .item { display: flex; align-items: center; gap: 16px; text-align: left; }
+  .when img { width: 42px; height: 42px; }
+  .when .ko { font-family: var(--ko); font-size: 36px; line-height: 1.15; white-space: nowrap; }
+  .when .en { font-family: var(--en); font-size: 21px; color: var(--sub); white-space: nowrap; }
 
-  .with { top: 812px; font-size: 36px; font-weight: 700; color: #3a33b8; }
-  .desc { top: 854px; font-size: 25px; line-height: 30px; }
-  .en { top: 916px; font-size: 21px; color: #5a5a66; }
+  .with-ko { top: 896px; font-family: var(--ko); font-size: 38px; color: var(--blue); -webkit-text-stroke: .7px var(--blue); }
+  .with-ko span { padding: 0 10px; background: linear-gradient(transparent 58%, #e3d9f5 58%, #e3d9f5 92%, transparent 92%); }
+  .with-desc { top: 952px; font-family: var(--ko); font-size: 26px; }
+  .with-en { top: 992px; font-family: var(--en); font-size: 20px; color: var(--sub); }
+
+  /* 인사 말풍선 */
+  .bubble {
+    position: absolute; padding: 7px 18px 8px; white-space: nowrap;
+    font-family: var(--en); font-size: 23px; font-weight: 500;
+    background: #fff; border: 2.5px solid var(--ink);
+    border-radius: 26px 22px 28px 20px / 22px 28px 20px 26px;
+  }
+  .bubble.lav { background: var(--lav); }
+  .bubble.ko { font-family: var(--ko); font-size: 24px; }
+  .bubble::after {
+    content: ""; position: absolute; bottom: -9px; width: 14px; height: 14px;
+    background: inherit; border-right: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink);
+    transform: rotate(45deg) skew(8deg, 8deg);
+  }
+  .bubble.tl::after { left: 22px; }
+  .bubble.tr::after { right: 22px; }
 </style>
 </head>
 <body>
 <div class="poster">
-  <img class="mul" src="_조각/반짝위.png" style="left:790px; top:428px;">
 
-  <p class="center community">HH community</p>
+  <!-- 파란 길: 여러 곳에서 와서 가운데로 모이는 길 -->
+  <svg class="paths" width="1122" height="1402" viewBox="0 0 1122 1402">
+    <defs>
+      <filter id="crayon" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="4" result="warp"/>
+        <feDisplacementMap in="SourceGraphic" in2="warp" scale="2.5" xChannelSelector="R" yChannelSelector="G" result="line"/>
+        <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="3" seed="9" result="grain"/>
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.62  0 0 0 0 0.58  0 0 0 0 0.95  0 0 0 -12 5" result="light"/>
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0.16  0 0 0 0 0.09  0 0 0 0 0.62  0 0 0 6 -2.6" result="dark"/>
+        <feComposite in="light" in2="line" operator="in" result="lightOn"/>
+        <feComposite in="dark" in2="line" operator="in" result="darkOn"/>
+        <feMerge><feMergeNode in="line"/><feMergeNode in="darkOn"/><feMergeNode in="lightOn"/></feMerge>
+      </filter>
+    </defs>
+    <g fill="none" stroke="#3a27c9" stroke-width="11" stroke-linecap="round" filter="url(#crayon)">
+      <!-- 위 -->
+      <path d="M -30,70 C 30,140 66,200 104,246"/>
+      <path d="M 440,-30 C 300,120 150,330 92,560 C 76,630 82,690 94,750"/>
+      <path d="M 622,236 C 724,232 800,150 812,-30"/>
+      <path d="M 1006,284 C 1052,226 1100,160 1150,96"/>
+      <!-- 아래 -->
+      <path d="M 196,1300 C 250,1100 560,1060 612,1430"/>
+      <path d="M 384,1368 C 346,1378 306,1400 286,1432"/>
+      <path d="M 770,1338 C 810,1360 836,1392 846,1430"/>
+      <path d="M 1034,1150 C 1070,1146 1110,1144 1150,1142"/>
+      <path d="M 1034,1176 C 1072,1178 1110,1182 1150,1186"/>
+      <path d="M 1030,1202 C 1066,1212 1108,1226 1150,1240"/>
+    </g>
+  </svg>
 
-  <h1 class="center title" style="font-weight:400">Cultural Adaptation<br>Group Counseling</h1>
-  <img class="mul" src="_조각/밑줄왼쪽.png" style="left:318px; top:610px; width:92px;">
-  <img class="mul" src="_조각/밑줄오른쪽.png" style="left:722px; top:606px; width:104px;">
+  <!-- 사람들 -->
+  <img class="abs" src="_조각/사람-스케이트.png" style="left:96px; top:70px;">
+  <img class="abs" src="_조각/사람-지팡이.png" style="left:520px; top:50px;">
+  <img class="abs" src="_조각/사람-반바지.png" style="left:938px; top:72px;">
+  <img class="abs" src="_조각/사람-곱슬머리.png" style="left:108px; top:1118px;">
+  <img class="abs" src="_조각/사람-긴머리.png" style="left:366px; top:1176px;">
+  <img class="abs" src="_조각/사람-강아지.png" style="left:640px; top:1146px;">
+  <img class="abs" src="_조각/사람-유모차.png" style="left:880px; top:1086px;">
 
-  <p class="center ko-sub">12월 문화적응 집단상담 프로그램</p>
+  <!-- 여러 나라 말 인사 -->
+  <div class="bubble tl" style="left:206px; top:44px;">Hello!</div>
+  <div class="bubble ko lav tr" style="left:404px; top:26px;">안녕하세요</div>
+  <div class="bubble tr" style="left:796px; top:176px;">Bonjour</div>
+  <div class="bubble lav tr" style="left:28px; top:1046px;">Habari!</div>
+  <div class="bubble tr" style="left:264px; top:1192px;">Salam</div>
+  <div class="bubble lav tl" style="left:690px; top:1074px;">Xin chào</div>
+  <div class="bubble tr" style="left:960px; top:1020px;">Olá!</div>
 
-  <img class="mul" src="_조각/알약.png" style="left:304px; top:700px; width:528px; height:108px;">
-  <img class="mul" src="_조각/반짝아래.png" style="left:814px; top:686px; width:46px;">
-  <div class="center pill-text" style="left:304px; width:528px;">
-    <img src="_조각/달력.png" alt=""><span>Friday, Dec 11</span>
-    <span class="gap"></span>
-    <img src="_조각/시계.png" alt=""><span>6:30 PM</span>
+  <!-- 제목 -->
+  <img class="mul" src="_조각/반짝위.png" style="left:890px; top:368px; width:70px;">
+  <p class="c eyebrow">HH community<span class="x">×</span><span class="ko">마음프로젝트</span></p>
+  <h1 class="c title-ko">문화적응 집단상담</h1>
+  <img class="mul" src="_조각/밑줄왼쪽.png" style="left:186px; top:504px; width:120px;">
+  <img class="mul" src="_조각/밑줄오른쪽.png" style="left:800px; top:500px; width:132px;">
+  <p class="c title-en">Cultural Adaptation Group Counseling</p>
+
+  <p class="c tag-ko">서로 다른 길에서 온 우리, 함께 걷는 시간</p>
+  <p class="c tag-en">Different paths, walking together</p>
+
+  <!-- 날짜·시간 -->
+  <img class="mul" src="_조각/알약.png" style="left:221px; top:730px; width:680px; height:136px;">
+  <img class="mul" src="_조각/반짝아래.png" style="left:886px; top:710px; width:50px;">
+  <div class="when">
+    <div class="item">
+      <img src="_조각/달력.png" alt="">
+      <div><div class="ko">12월 11일 (금)</div><div class="en">Friday, Dec 11</div></div>
+    </div>
+    <div class="item">
+      <img src="_조각/시계.png" alt="">
+      <div><div class="ko">저녁 6:30</div><div class="en">6:30 PM</div></div>
+    </div>
   </div>
 
-  <p class="center with">마음프로젝트와 함께합니다</p>
-  <p class="center desc">이주민과 다문화 가정의 마음을 돌보는 팀,<br>상담심리 전문가들이 함께해요</p>
-  <p class="center en">with Maum Project · counseling psychology experts</p>
+  <!-- 마음프로젝트 -->
+  <p class="c with-ko"><span>마음프로젝트와 함께합니다</span></p>
+  <p class="c with-desc">이주민과 다문화 가정의 마음을 돌보는 상담심리 전문가 팀</p>
+  <p class="c with-en">with Maum Project · a team of counseling psychology experts</p>
 </div>
 </body>
 </html>
