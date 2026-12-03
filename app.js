@@ -59,6 +59,7 @@ const INK = "#2B2D42";
 const AV_KINDS = [
   { id: "short", label: "짧은 머리", point: "머리 색", human: true, def: { c: "#F6C9A3", h: "#2E2420" } },
   { id: "long", label: "긴 머리", point: "머리 색", human: true, def: { c: "#FFE3CC", h: "#6B4128" } },
+  { id: "bob", label: "단발머리", point: "머리 색", human: true, def: { c: "#E2A97E", h: "#2E2420" } },
   { id: "curly", label: "곱슬머리", point: "머리 색", human: true, def: { c: "#C1855A", h: "#2E2420" } },
   { id: "ghost", label: "유령", point: "무늬 색", def: { c: "#FFFFFF", h: "#B79CFF" } },
   { id: "alien", label: "외계인", point: "더듬이 색", def: { c: "#8FD694", h: "#6C63FF" } },
@@ -125,6 +126,12 @@ function avatarSVG(raw) {
     case "long":
       back = `<path d="M18 52 C16 24 34 18 50 18 C66 18 84 24 82 52 L84 90 Q50 96 16 90 Z" fill="${h}" ${S}/>`;
       front = `<path d="M21 50 C22 30 36 22 50 22 C64 22 78 30 79 50 C72 40 62 35 50 35 C38 35 28 40 21 50 Z" fill="${h}" ${S}/>`;
+      break;
+    case "bob":
+      // 단발머리: 턱 언저리에서 일자로 끝나는 옆머리 + 눈썹 위 일자 앞머리
+      back = `<path d="M17 50 C15 24 33 17 50 17 C67 17 85 24 83 50 L84 75 Q84 79 79.5 79 L20.5 79 Q16 79 16 75 Z" fill="${h}" ${S}/>`;
+      front = `<path d="M21 50 C20 30 34 21 50 21 C66 21 80 30 79 50 C77 45 74 42 70 41 L30 41 C26 42 23 45 21 50 Z" fill="${h}" ${S}/>
+        <path d="M21.5 46 Q19.5 62 21.5 77 L29 77 Q26.5 61 29 43 Z M78.5 46 Q80.5 62 78.5 77 L71 77 Q73.5 61 71 43 Z" fill="${h}" ${S}/>`;
       break;
     case "curly":
       back = [[24, 46], [27, 32], [37, 22], [50, 18], [63, 22], [73, 32], [76, 46]]
