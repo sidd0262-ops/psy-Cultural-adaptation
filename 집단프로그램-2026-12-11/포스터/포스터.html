@@ -26,30 +26,32 @@
   svg.paths { position: absolute; inset: 0; }
   .c { position: absolute; left: 0; width: 1122px; text-align: center; }
 
-  /* 글자 */
-  .eyebrow { top: 352px; font-family: var(--en); font-size: 27px; font-weight: 500; letter-spacing: .5px; }
-  .eyebrow .x { color: var(--blue); margin: 0 14px; }
-  .eyebrow .ko { font-family: var(--ko); font-size: 28px; }
+  /* 글자 — 영어가 위·크게(메인), 한국어는 아래·작게 */
+  .hl { padding: 0 12px; background: linear-gradient(transparent 56%, #e3d9f5 56%, #e3d9f5 94%, transparent 94%); }
+  .eyebrow { top: 318px; font-family: var(--en); font-size: 24px; font-weight: 500; letter-spacing: .5px; }
+  .eyebrow .x { color: var(--blue); margin: 0 12px; }
 
-  .title-ko { top: 398px; font-family: var(--ko-hand); font-weight: 700; font-size: 112px; line-height: 1.1; letter-spacing: -4px; word-spacing: 14px; }
-  .title-en { top: 548px; font-family: var(--en); font-weight: 500; font-size: 38px; letter-spacing: .3px; }
+  .for-en { top: 358px; font-family: var(--en); font-size: 34px; font-weight: 600; color: var(--blue); }
+  .for-ko { top: 408px; font-family: var(--ko); font-size: 21px; color: var(--sub); }
 
-  .tag-ko { top: 628px; font-family: var(--ko); font-size: 30px; }
-  .tag-en { top: 670px; font-family: var(--en); font-size: 22px; color: var(--sub); }
+  .title-en { top: 446px; font-family: var(--en); font-weight: 600; font-size: 76px; line-height: 84px; letter-spacing: -.5px; }
+  .title-ko { top: 628px; font-family: var(--ko); font-size: 30px; }
+
+  .tag-en { top: 688px; font-family: var(--en); font-size: 29px; font-weight: 500; }
+  .tag-ko { top: 732px; font-family: var(--ko); font-size: 21px; color: var(--sub); }
 
   .when {
-    position: absolute; left: 221px; top: 730px; width: 680px; height: 136px;
-    display: flex; align-items: center; justify-content: center; gap: 56px;
+    position: absolute; left: 221px; top: 782px; width: 680px; height: 128px;
+    display: flex; align-items: center; justify-content: center; gap: 60px;
   }
   .when .item { display: flex; align-items: center; gap: 16px; text-align: left; }
   .when img { width: 42px; height: 42px; }
-  .when .ko { font-family: var(--ko); font-size: 36px; line-height: 1.15; white-space: nowrap; }
-  .when .en { font-family: var(--en); font-size: 21px; color: var(--sub); white-space: nowrap; }
+  .when .en { font-family: var(--en); font-size: 35px; font-weight: 500; line-height: 1.2; white-space: nowrap; }
+  .when .ko { font-family: var(--ko); font-size: 20px; color: var(--sub); white-space: nowrap; }
 
-  .with-ko { top: 896px; font-family: var(--ko); font-size: 38px; color: var(--blue); -webkit-text-stroke: .7px var(--blue); }
-  .with-ko span { padding: 0 10px; background: linear-gradient(transparent 58%, #e3d9f5 58%, #e3d9f5 92%, transparent 92%); }
-  .with-desc { top: 952px; font-family: var(--ko); font-size: 26px; }
-  .with-en { top: 992px; font-family: var(--en); font-size: 20px; color: var(--sub); }
+  .with-en { top: 934px; font-family: var(--en); font-size: 38px; font-weight: 600; color: var(--blue); }
+  .with-desc { top: 990px; font-family: var(--en); font-size: 24px; }
+  .with-ko { top: 1028px; font-family: var(--ko); font-size: 20px; color: var(--sub); }
 
   /* 인사 말풍선 */
   .bubble {
@@ -117,38 +119,41 @@
   <div class="bubble tr" style="left:796px; top:176px;">Bonjour</div>
   <div class="bubble lav tr" style="left:28px; top:1046px;">Habari!</div>
   <div class="bubble tr" style="left:264px; top:1192px;">Salam</div>
-  <div class="bubble lav tl" style="left:690px; top:1074px;">Xin chào</div>
-  <div class="bubble tr" style="left:960px; top:1020px;">Olá!</div>
+  <div class="bubble lav tl" style="left:690px; top:1084px;">Xin chào</div>
+  <div class="bubble tr" style="left:966px; top:1030px;">Olá!</div>
 
   <!-- 제목 -->
-  <img class="mul" src="_조각/반짝위.png" style="left:890px; top:368px; width:70px;">
-  <p class="c eyebrow">HH community<span class="x">×</span><span class="ko">마음프로젝트</span></p>
-  <h1 class="c title-ko">문화적응 집단상담</h1>
-  <img class="mul" src="_조각/밑줄왼쪽.png" style="left:186px; top:504px; width:120px;">
-  <img class="mul" src="_조각/밑줄오른쪽.png" style="left:800px; top:500px; width:132px;">
-  <p class="c title-en">Cultural Adaptation Group Counseling</p>
+  <p class="c eyebrow">HH community<span class="x">×</span>Maum Project</p>
+  <p class="c for-en"><span class="hl">For migrants &amp; families living in Korea</span></p>
+  <p class="c for-ko">한국에 사는 이주민과 가족을 위한 프로그램</p>
 
-  <p class="c tag-ko">서로 다른 길에서 온 우리, 함께 걷는 시간</p>
+  <img class="mul" src="_조각/반짝위.png" style="left:954px; top:426px; width:58px;">
+  <h1 class="c title-en">Cultural Adaptation<br>Group Counseling</h1>
+  <img class="mul" src="_조각/밑줄왼쪽.png" style="left:196px; top:606px; width:110px;">
+  <img class="mul" src="_조각/밑줄오른쪽.png" style="left:808px; top:602px; width:122px;">
+  <p class="c title-ko">문화적응 집단상담</p>
+
   <p class="c tag-en">Different paths, walking together</p>
+  <p class="c tag-ko">서로 다른 길에서 온 우리, 함께 걷는 시간</p>
 
   <!-- 날짜·시간 -->
-  <img class="mul" src="_조각/알약.png" style="left:221px; top:730px; width:680px; height:136px;">
-  <img class="mul" src="_조각/반짝아래.png" style="left:886px; top:710px; width:50px;">
+  <img class="mul" src="_조각/알약.png" style="left:221px; top:782px; width:680px; height:128px;">
+  <img class="mul" src="_조각/반짝아래.png" style="left:886px; top:762px; width:50px;">
   <div class="when">
     <div class="item">
       <img src="_조각/달력.png" alt="">
-      <div><div class="ko">12월 11일 (금)</div><div class="en">Friday, Dec 11</div></div>
+      <div><div class="en">Friday, Dec 11</div><div class="ko">12월 11일 (금)</div></div>
     </div>
     <div class="item">
       <img src="_조각/시계.png" alt="">
-      <div><div class="ko">저녁 6:30</div><div class="en">6:30 PM</div></div>
+      <div><div class="en">6:30 PM</div><div class="ko">저녁 6시 30분</div></div>
     </div>
   </div>
 
   <!-- 마음프로젝트 -->
-  <p class="c with-ko"><span>마음프로젝트와 함께합니다</span></p>
-  <p class="c with-desc">이주민과 다문화 가정의 마음을 돌보는 상담심리 전문가 팀</p>
-  <p class="c with-en">with Maum Project · a team of counseling psychology experts</p>
+  <p class="c with-en"><span class="hl">With Maum Project</span></p>
+  <p class="c with-desc">Counseling psychology experts who care for migrant families</p>
+  <p class="c with-ko">마음프로젝트와 함께합니다 · 이주민 가정의 마음을 돌보는 상담심리 전문가 팀</p>
 </div>
 </body>
 </html>
