@@ -318,6 +318,13 @@ details.note-fold[open] summary { margin-bottom: 6px; }
 .seg button.on { background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.08); font-weight: 700; }
 .qb .orig { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #DDE1EE; font-size: 0.84rem; color: var(--muted); }
 .qb.tr-loading { opacity: 0.55; }
+/* 한국어 + English 함께 보기 */
+.qb .bi { display: block; }
+.qb .bi + .bi { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #DDE1EE; }
+.qb .bi-tag { display: block; font-size: 0.74rem; font-weight: 800; color: var(--muted); letter-spacing: 0.02em; margin-bottom: 1px; }
+.qa .ql .ql-en { display: block; font-weight: 600; font-size: 0.8rem; opacity: 0.85; }
+.qa .ql .ql-en:empty { display: none; }
+.tr-retry { border: 0; background: var(--soft); color: var(--ink); border-radius: 999px; padding: 3px 10px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
 
 /* ============ 📖 설명서 ============ */
 .q-axis { background: var(--soft); border-radius: 16px; padding: 10px 14px; display: grid; gap: 4px; font-size: 0.95rem; margin: 10px 0; }

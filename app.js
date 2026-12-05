@@ -352,8 +352,15 @@ function memberPos(m) {
   const i = typeIndex(m?.type);
   return i >= 0 ? i + 1 : null;
 }
-function posBadge(p) {
+function posBadge(p, both = false) {
   if (p === null) return "";
+  // 한국어 + English 보기: 단계 이름을 두 언어로 (화면 번역이 다시 바꾸지 않게 막아요)
+  if (both) {
+    const nm = (i) => `${TYPES[i].key} ${TYPES[i].en}`;
+    const inner = !isHalf(p) ? `${TYPES[p - 1].emoji} ${nm(p - 1)}`
+      : `${TYPES[Math.floor(p) - 1].emoji} ${nm(Math.floor(p) - 1)} · ${TYPES[Math.floor(p)].emoji} ${nm(Math.floor(p))} 사이 (in between)`;
+    return `<span class="pos-badge notranslate" translate="no" style="${typeStyle(isHalf(p) ? Math.floor(p) - 1 : p - 1)}">${inner}</span>`;
+  }
   if (!isHalf(p)) { const i = p - 1; return `<span class="pos-badge" style="${typeStyle(i)}">${TYPES[i].emoji} <span>${TYPES[i].key}</span></span>`; }
   const a = Math.floor(p) - 1, b = a + 1;
   return `<span class="pos-badge" style="${typeStyle(a)}">${TYPES[a].emoji} <span>${TYPES[a].key}</span> · ${TYPES[b].emoji} <span>${TYPES[b].key}</span> <span>사이</span></span>`;
@@ -380,14 +387,14 @@ if (!UI_LANGS.some(([c]) => c === uiLang)) { uiLang = "en"; store.set("ui-lang",
 const langGridHTML = () => `<div class="lang-grid notranslate" translate="no">${UI_LANGS.map(([c, n]) =>
   `<button type="button" data-ui-lang="${c}" class="${c === uiLang ? "on" : ""}">${n}</button>`).join("")}</div>`;
 const currentLang = () => uiLang;
-function langName(code) {
-  try { return new Intl.DisplayNames([uiLang === "ko" ? "ko" : "en"], { type: "language" }).of(code) || code; } catch { return code; }
+function langName(code, inLang = uiLang === "ko" ? "ko" : "en") {
+  try { return new Intl.DisplayNames([inLang], { type: "language" }).of(code) || code; } catch { return code; }
 }
 
 /* ============ 🔤 이야기 번역 ============ */
 // 답변을 하나씩 따로 보내 언어를 각각 알아낸 뒤 번역해요.
 let trMode = store.get("tr-mode", "orig");
-if (!["orig", "ko", "en"].includes(trMode)) trMode = "orig";
+if (!["orig", "ko", "en", "both"].includes(trMode)) trMode = "orig";
 const trCache = new Map(store.get("tr-cache", []));
 let saveTimer;
 function saveTrCache() { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.set("tr-cache", [...trCache.entries()].slice(-2500)), 400); }
@@ -402,10 +409,21 @@ async function fetchTr(texts, tl, sl) {
   const d = await res.json();
   const src = d?.[2] || (sl === "auto" ? "" : sl);
   const full = (d?.[0] || []).map((s) => s?.[0] || "").join("");
+  if (!full.trim()) throw new Error("empty translation");
   if (texts.length === 1) return [{ t: full, src }];
   const lines = full.split("\n");
   if (lines.length !== texts.length) throw new Error("line mismatch");
   return lines.map((t) => ({ t: t.trim(), src }));
+}
+// 인터넷이 잠깐 끊기거나 서버가 바쁠 때는 조금 기다렸다가 두 번 더 시도해요
+async function fetchTrRetry(texts, tl, sl) {
+  for (let i = 0; ; i++) {
+    try { return await fetchTr(texts, tl, sl); }
+    catch (err) {
+      if (i >= 2 || err.message === "line mismatch") throw err;
+      await new Promise((r) => setTimeout(r, i ? 2000 : 700));
+    }
+  }
 }
 function translateMany(texts, tl, sl = "auto") {
   const out = new Array(texts.length), todo = [];
@@ -424,7 +442,7 @@ function translateMany(texts, tl, sl = "auto") {
   if (chunk.length) chunks.push(chunk);
   for (const c of chunks) {
     const strs = [...new Set(c.map((i) => texts[i]))];
-    const one = () => Promise.all(strs.map((s) => fetchTr([s], tl, sl).then((r) => r[0])));
+    const one = () => Promise.all(strs.map((s) => fetchTrRetry([s], tl, sl).then((r) => r[0])));
     const p = (strs.length > 1 && !strs.some((s) => s.includes("\n")) ? fetchTr(strs, tl, sl).catch(one) : one())
       .then((rs) => { rs.forEach((r, j) => trCache.set(trKey(tl, sl, strs[j]), r)); saveTrCache(); return rs; })
       .finally(() => strs.forEach((s) => inflight.delete(trKey(tl, sl, s))));
@@ -642,11 +660,12 @@ document.addEventListener("click", (e) => {
 });
 
 // 이야기 번역: 작은 버튼 → 누르면 고르는 창 (원문 / 한국어 / English)
-const TR_OPTS = [{ v: "orig", label: "원문" }, { v: "ko", label: "한국어" }, { v: "en", label: "English" }];
+const TR_OPTS = [{ v: "orig", label: "원문" }, { v: "ko", label: "한국어" }, { v: "en", label: "English" }, { v: "both", label: "한국어 + English" }];
 function renderTrSeg() { $("#tr-cur").textContent = TR_OPTS.find((o) => o.v === trMode)?.label || "원문"; }
 $("#tr-btn").onclick = () => {
   openSheet(`<h3>이야기 번역</h3>
     <p class="muted center">여러 나라 언어로 쓴 이야기를 한 언어로 모아 봐요. (Google 번역)</p>
+    <p class="muted center"><b>한국어 + English</b>는 두 언어를 함께 보여 줘요. 모니터로 함께 볼 때 좋아요.</p>
     <div class="action-list">${TR_OPTS.map((o) =>
       `<button type="button" class="btn ${o.v === trMode ? "btn-primary" : "btn-soft"}" data-tr="${o.v}">${o.label}</button>`).join("")}</div>`);
   $$("#sheet-body [data-tr]").forEach((b) => (b.onclick = () => {
@@ -655,37 +674,72 @@ $("#tr-btn").onclick = () => {
   }));
 };
 
-let trRun = 0;
+const NT = (s) => `<span translate="no" class="notranslate">${esc(s)}</span>`;
+const baseLang = (c) => (c || "").toLowerCase().split("-")[0];
+// 한국어 + English 보기: 한 답변을 두 언어로 나란히. 쓴 사람의 언어는 '원문', 나머지는 '번역'이라고 표시해요
+async function bothHTML(orig) {
+  const [rKo, rEn] = await Promise.all([translateText(orig, "ko"), translateText(orig, "en")]);
+  const src = baseLang(rKo.src || rEn.src);
+  const tag = (name, isOrig) => `<span class="bi-tag notranslate" translate="no">${name} · ${isOrig ? (name === "English" ? "Original" : "원문") : (name === "English" ? "Translated" : "번역")}</span>`;
+  const ko = src === "ko" ? orig : rKo.t, en = src === "en" ? orig : rEn.t;
+  const other = src && src !== "ko" && src !== "en"
+    ? `<span class="orig notranslate" translate="no">원문 Original · ${esc(langName(src, "ko"))} ${esc(langName(src, "en"))}<br>${esc(orig)}</span>` : "";
+  return `<span class="bi bi-ko">${tag("한국어", src === "ko")}${NT(ko)}</span><span class="bi bi-en">${tag("English", src === "en")}${NT(en)}</span>${other}`;
+}
+async function oneHTML(orig, tl) {
+  const r = await translateText(orig, tl);
+  const same = !r.src || baseLang(r.src) === baseLang(tl);
+  return same ? NT(orig)
+    : `${NT(r.t)}<span class="orig">원문 · ${esc(langName(r.src))}<br>${NT(orig)}</span>`;
+}
+// 질문 제목의 영어: 검수한 사전에서, 없으면(예전 질문) 번역해서
+async function fillEnTitles(run) {
+  const dict = await loadDict("en");
+  await Promise.allSettled($$("#feed-list .ql-en[data-ko]").map(async (el) => {
+    const ko = el.dataset.ko;
+    const en = dict?.get(ko) ?? (await translateMany([ko], "en", "ko")[0]).t;
+    if (run === trRun && el.isConnected) el.textContent = en;
+  }));
+}
+let trRun = 0, trAuto = 0;
 async function applyTranslations() {
   const run = ++trRun;
   const els = $$("#feed-list .qb[data-orig]");
   const status = $("#tr-status");
   if (trMode === "orig" || !els.length) { status.textContent = ""; return; }
   const tl = trMode, queue = [...els];
+  if (tl === "both") fillEnTitles(run);
   let done = 0, failed = 0;
   const worker = async () => {
     while (queue.length && run === trRun) {
       const el = queue.shift(), orig = el.dataset.orig;
       el.classList.add("tr-loading");
       try {
-        const r = await translateText(orig, tl);
+        const html = await (tl === "both" ? bothHTML(orig) : oneHTML(orig, tl));
         if (run !== trRun || !el.isConnected) return;
-        const same = !r.src || r.src.split("-")[0] === tl.split("-")[0];
-        el.innerHTML = same
-          ? `<span translate="no" class="notranslate">${esc(orig)}</span>`
-          : `<span translate="no" class="notranslate">${esc(r.t)}</span><span class="orig">원문 · ${esc(langName(r.src))}<br><span translate="no" class="notranslate">${esc(orig)}</span></span>`;
+        el.innerHTML = html;
       } catch (err) {
         console.error(err); failed++;
-        if (el.isConnected) el.innerHTML = `${esc(orig)}<span class="orig">번역하지 못했어요 (인터넷 연결 확인)</span>`;
+        if (el.isConnected) el.innerHTML = `${NT(orig)}<span class="orig">번역하지 못했어요 (인터넷 연결 확인)</span>`;
       } finally {
         el.classList.remove("tr-loading");
         done++;
-        if (run === trRun) status.textContent = done < els.length ? `번역 중… ${done}/${els.length}` : failed ? `${failed}개 번역 실패` : "번역 완료";
+        if (run === trRun) {
+          if (done < els.length) status.textContent = `번역 중… ${done}/${els.length}`;
+          else if (!failed) { status.textContent = "번역 완료"; trAuto = 0; }
+          else {
+            status.innerHTML = `<span>${failed}개 번역 실패</span> <button type="button" class="tr-retry">다시 시도</button>`;
+            // 실패하면 잠시 뒤 저절로 한 번 더 해 봐요 (모니터로 보여 줄 때 누르지 않아도 되게)
+            if (trAuto < 3) { trAuto++; setTimeout(() => run === trRun && applyTranslations(), 5000); }
+          }
+        }
       }
     }
   };
   await Promise.all([1, 2, 3, 4].map(worker));
 }
+$("#tr-status").addEventListener("click", (e) => { if (e.target.closest(".tr-retry")) { trAuto = 0; applyTranslations(); } });
+window.addEventListener("online", () => { trAuto = 0; if (trMode !== "orig") applyTranslations(); });
 
 /* ============ 🧭 탭 ============ */
 function showTab(name) {
@@ -1191,17 +1245,21 @@ $("#filter-chips").onclick = (e) => {
 const filteredPosts = () => (filterType === "all" ? allPosts : allPosts.filter((p) => atPos(p, +filterType)));
 
 function postHTML(post, liked) {
-  const titles = qTitles(post);
+  const titles = qTitles(post), both = trMode === "both";
+  // 한국어 + English 보기: 질문 제목도 두 언어로 (영어는 fillEnTitles가 채워요)
+  const qlHTML = (t) => (both && t
+    ? `<span class="notranslate" translate="no">${esc(t)}</span><span class="ql-en notranslate" translate="no" data-ko="${esc(t)}"></span>`
+    : esc(t));
   const members = (post.family || []).map((m) => {
     const p = memberPos(m);
     const answers = post.private ? "" : (m.answers || []).map((a, qi) => a ? `
-      <div class="qa"><div class="ql">${esc(titles[qi] || "")}</div><div class="qb" data-orig="${esc(a)}"${m.lang ? ` lang="${esc(m.lang)}"` : ""}>${esc(a)}</div></div>` : "").join("");
+      <div class="qa"><div class="ql">${qlHTML(titles[qi] || "")}</div><div class="qb" data-orig="${esc(a)}"${m.lang ? ` lang="${esc(m.lang)}"` : ""}>${esc(a)}</div></div>` : "").join("");
     return `<div class="member">
       <div class="post-head">
         <div class="av-sm">${avatarOf(m)}</div>
         <div class="who"><b translate="no" class="notranslate">${esc(m.name)}</b>${m.role ? `<small>${esc(m.role)}</small>` : ""}</div>
       </div>
-      ${posBadge(p)}
+      ${posBadge(p, both)}
       ${miniSpec(p)}
       ${post.private ? "" : answers || `<div class="no-ans">작성된 답변이 없어요</div>`}
     </div>`;
