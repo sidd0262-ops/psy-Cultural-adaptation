@@ -54,7 +54,7 @@ add([
   text(1.5, 3.35, 7, 0.7, [P("Different paths, walking together", { s: 18, c: BLUE, b: true, align: "center" }),
     K("서로 다른 길에서 온 우리, 함께 걷는 시간", { s: 12, align: "center" })]),
   { ...box(3.4, 4.2, 3.2, 0.5, { r: 0.25 }), label: [{ runs: [P("Friday, Dec 11"), K("  ·  12월 11일 (금)", { s: 12 })], s: 15, align: "center" }] },
-], "인사와 프로그램 소개. (약 1분)");
+], "강의 목표 25분 (7:00–7:25). 인사와 교수님·프로그램 소개. (약 2분)");
 
 // 2. 구역: 프로그램 소개
 const section = (no, en, ko, sub, figs) => add([
@@ -62,7 +62,7 @@ const section = (no, en, ko, sub, figs) => add([
   text(1.0, 1.0, 6.8, 0.8, [P(no, { s: 54, b: true, c: BLUE })]),
   text(1.0, 1.8, 6.6, 2.6, [P(en, { s: 38, b: true, sa: 6 }), K(ko, { s: 18, c: INK, sa: 14 }),
     ...(sub ? [P(sub[0], { s: 16, b: true, c: BLUE, sa: 0 }), K(sub[1], { s: 12 })] : [])]),
-], "");
+], "구역 표지: 말하지 않고 바로 다음 장으로 넘겨요.");
 section("01", "Program Introduction", "프로그램 소개", null, [fig("cane", 7.7, 1.9, 1.9)]);
 
 // 3. 마음프로젝트
@@ -96,19 +96,7 @@ add([
     K("단기 상담으로 이주민과 가족의 심리적 안정과 문화적응을 도와요.", { s: 12, align: "center" })]),
 ], "목표: 단기 상담으로 심리적 안정과 문화적응 지원. (약 1분)");
 
-// 5. 오늘의 여정
-const STOPS = [["Professor's Talk", "교수님 강의"], ["How-to Video", "사용 안내 영상"], ["Try the App", "앱 해 보기"], ["Sharing Together", "모두의 이야기 나누기"]];
-const SX = [260, 727, 1193, 1660].map((p) => p / PX);
-add([
-  ...title("Today's Journey", "오늘의 여정"),
-  deco("deco-journey"),
-  ...STOPS.flatMap(([en, ko], i) => [
-    circle(SX[i] - 0.26, 3.125 - 0.26, 0.52, { fill: LAV }),
-    text(SX[i] - 0.26, 3.125 - 0.26, 0.52, 0.52, [P(String(i + 1), { s: 18, b: true, align: "center" })], { valign: "middle" }),
-    text(SX[i] - 1.1, 3.6, 2.2, 0.8, [P(en, { s: 16, b: true, align: "center" }), K(ko, { s: 12, align: "center" })]),
-  ]),
-  fig("dog", 0.55, 1.45, 1.25), bubble("Xin chào", 7.6, 1.5, 1.25),
-], "오늘 순서 안내: 강의 → 사용 안내 영상 → 앱 해 보기 → 함께 나누기. (30초)");
+// (5. 오늘의 여정 — 12/11 B안에서 뺌: 타임라인 그림과 내용이 겹쳐서. 강의 25분 지키기)
 
 // 6. 구역: 문화적응 이해하기
 section("02", "Understanding Cultural Adaptation", "문화적응 이해하기", null, [fig("skate", 7.8, 1.85, 1.9)]);
@@ -137,7 +125,7 @@ add([
   ]),
   ...cell("sep", 4.95, 1.5, "✓", "✗"), ...cell("int", 7.25, 1.5, "✓", "✓"),
   ...cell("mar", 4.95, 3.27, "✗", "✗"), ...cell("ass", 7.25, 3.27, "✗", "✓"),
-], "베리(Berry)의 문화적응 모델. 두 가지 질문(고향 문화 지키기 / 한국 사람들과 관계 맺기)으로 4가지 마음 상태가 나뉜다. (약 2분)");
+], "베리(Berry)의 문화적응 모델. 두 가지 질문(고향 문화 지키기 / 한국 사람들과 관계 맺기)으로 4가지 마음 상태가 나뉜다. 두 질문을 천천히 설명. (약 3분)");
 
 // 8~11. 상태 하나씩
 const state = (no, s, home, korea, heart, quote, desc, figName) => add([
@@ -159,10 +147,10 @@ state(3, "ass", "✗", "✓", ["Desire to Fit In", "닮아가려는 마음"], ["
   ["I try to erase my home colors and fit only into Korea.", "고향의 색을 지우고 한국에만 맞추려는 상태"], "skate");
 state(4, "int", "✓", "✓", ["Harmonious Heart", "함께 어울리는 마음"], ["“Me from my hometown and me in Korea are both precious.”", "“고향의 나도, 한국의 나도 소중해.”"],
   ["I enjoy both cultures in harmony.", "두 문화를 조화롭게 즐기는 상태"], "stroller");
-SLIDES[7].notes = "주변화: 모든 것이 낯설고 지쳐서 숨고 싶은 마음. (약 2분)";
-SLIDES[8].notes = "분리: 고향이 그리워 익숙한 것만 찾는 마음. (약 2분)";
-SLIDES[9].notes = "동화: 고향의 색을 지우고 한국에만 맞추려는 마음. (약 2분)";
-SLIDES[10].notes = "통합: 고향의 나도 한국의 나도 소중하게 여기며 두 문화를 함께 즐기는 마음. (약 2분)";
+SLIDES[6].notes = "주변화: 모든 것이 낯설고 지쳐서 숨고 싶은 마음. (2분 안에) ※ 참가자에게 묻는 질문('이런 적 있나요?')은 4단계 중 한 번만 해요.";
+SLIDES[7].notes = "분리: 고향이 그리워 익숙한 것만 찾는 마음. (2분 안에)";
+SLIDES[8].notes = "동화: 고향의 색을 지우고 한국에만 맞추려는 마음. (2분 안에)";
+SLIDES[9].notes = "통합: 고향의 나도 한국의 나도 소중하게 여기며 두 문화를 함께 즐기는 마음. (2분 안에)";
 
 // 12. 핵심 1: 누구나 겪어요
 add([
