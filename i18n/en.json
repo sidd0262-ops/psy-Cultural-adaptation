@@ -204,6 +204,8 @@
  "번역 중…": "Translating…",
  "번역 완료": "Translated",
  "번역하지 못했어요 (인터넷 연결 확인)": "Could not translate (check your internet)",
+ "번역 서버가 잠시 바빠요. 조금 뒤에 다시 번역해요": "The translator is busy. We will try again soon.",
+ "번역 서버가 잠시 바빠요": "The translator is busy",
  "수정을 그만뒀어요": "Stopped editing",
  "쓰던 이야기를 불러왔어요": "Your unfinished story is back",
  "서버가 잠겨 있어 올릴 수 없어요. 관리자에게 알려 주세요": "The server is locked, so the story could not be shared. Please tell the staff.",

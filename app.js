@@ -401,10 +401,24 @@ function saveTrCache() { clearTimeout(saveTimer); saveTimer = setTimeout(() => s
 const trKey = (tl, sl, text) => (sl === "auto" ? `${tl}|${text}` : `${tl}|${sl}>${text}`);
 const inflight = new Map();
 
+// Google 번역 서버가 요청이 많다고 잠시 막으면(google.com/sorry로 보냄) 브라우저에는 '연결 실패'로만 보여요.
+// 인터넷은 되는데 실패하면 막힌 것으로 보고, 잠시 동안 요청을 보내지 않아요 (계속 보내면 더 오래 막혀요)
+const TR_PAUSE = 60000;
+let trBlockedUntil = 0;
+const trErr = (msg) => Object.assign(new Error(msg), { busy: msg === "busy", offline: msg === "offline" });
 async function fetchTr(texts, tl, sl) {
-  const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${encodeURIComponent(tl)}&dt=t`, {
-    method: "POST", body: new URLSearchParams({ q: texts.join("\n") })
-  });
+  if (!navigator.onLine) throw trErr("offline");
+  if (Date.now() < trBlockedUntil) throw trErr("busy");
+  let res;
+  try {
+    res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${encodeURIComponent(tl)}&dt=t`, {
+      method: "POST", body: new URLSearchParams({ q: texts.join("\n") })
+    });
+  } catch {
+    if (!navigator.onLine) throw trErr("offline");
+    trBlockedUntil = Date.now() + TR_PAUSE; throw trErr("busy");
+  }
+  if (res.status === 429 || res.status === 403) { trBlockedUntil = Date.now() + TR_PAUSE; throw trErr("busy"); }
   if (!res.ok) throw new Error(`translate ${res.status}`);
   const d = await res.json();
   const src = d?.[2] || (sl === "auto" ? "" : sl);
@@ -420,7 +434,7 @@ async function fetchTrRetry(texts, tl, sl) {
   for (let i = 0; ; i++) {
     try { return await fetchTr(texts, tl, sl); }
     catch (err) {
-      if (i >= 2 || err.message === "line mismatch") throw err;
+      if (i >= 2 || err.busy || err.offline || err.message === "line mismatch") throw err;
       await new Promise((r) => setTimeout(r, i ? 2000 : 700));
     }
   }
@@ -443,7 +457,9 @@ function translateMany(texts, tl, sl = "auto") {
   for (const c of chunks) {
     const strs = [...new Set(c.map((i) => texts[i]))];
     const one = () => Promise.all(strs.map((s) => fetchTrRetry([s], tl, sl).then((r) => r[0])));
-    const p = (strs.length > 1 && !strs.some((s) => s.includes("\n")) ? fetchTr(strs, tl, sl).catch(one) : one())
+    // 막혔거나 인터넷이 끊겼으면 하나씩 다시 보내지 않아요
+    const p = (strs.length > 1 && !strs.some((s) => s.includes("\n"))
+      ? fetchTr(strs, tl, sl).catch((err) => (err.busy || err.offline ? Promise.reject(err) : one())) : one())
       .then((rs) => { rs.forEach((r, j) => trCache.set(trKey(tl, sl, strs[j]), r)); saveTrCache(); return rs; })
       .finally(() => strs.forEach((s) => inflight.delete(trKey(tl, sl, s))));
     strs.forEach((s, j) => inflight.set(trKey(tl, sl, s), p.then((rs) => rs[j])));
@@ -452,6 +468,42 @@ function translateMany(texts, tl, sl = "auto") {
   return out;
 }
 const translateText = (text, tl) => translateMany([text], tl)[0];
+
+// 올릴 때 쓴 사람의 휴대폰이 답을 한국어·영어로 한 번만 번역해서 글과 같이 저장해요 (member.tr).
+// 모두의 이야기는 저장된 번역을 꺼내 보여 주기만 해서, 모니터 한 대가 번역 서버에 요청을 몰아 보내지 않아요.
+// 번역이 안 되면(6초 넘게 걸리거나 실패) 원문만 저장하고, 그 글은 볼 때 번역해요.
+const TR_LANGS = ["ko", "en"];
+async function pretranslate(answers) {
+  const idx = answers.map((a, i) => (a ? i : -1)).filter((i) => i >= 0);
+  if (!idx.length) return null;
+  const texts = idx.map((i) => answers[i]);
+  const run = Promise.all(TR_LANGS.map((tl) => Promise.allSettled(translateMany(texts, tl))));
+  const res = await Promise.race([run, new Promise((r) => setTimeout(r, 6000, null))]);
+  if (!res) return null;
+  const tr = { ko: answers.map(() => ""), en: answers.map(() => ""), src: answers.map(() => "") };
+  let ok = false;
+  res.forEach((rs, li) => rs.forEach((r, j) => {
+    if (r.status !== "fulfilled" || !r.value?.t) return;
+    const k = idx[j];
+    tr[TR_LANGS[li]][k] = r.value.t;
+    tr.src[k] ||= r.value.src || "";
+    ok = true;
+  }));
+  return ok ? tr : null;
+}
+// 서버에서 받은 글의 저장된 번역을 번역 기억(trCache)에 넣어요 → 볼 때 번역 서버에 묻지 않아요
+function useStoredTr(posts) {
+  for (const p of posts) for (const m of p.family || []) {
+    if (!m.tr) continue;
+    (m.answers || []).forEach((a, i) => {
+      if (!a) return;
+      TR_LANGS.forEach((tl) => {
+        const t = m.tr[tl]?.[i];
+        if (t) trCache.set(trKey(tl, "auto", a), { t, src: m.tr.src?.[i] || "" });
+      });
+    });
+  }
+}
 
 /* ============ 🌐 앱 화면 번역 ============ */
 // 화면의 글자를 하나씩 찾아 고른 언어로 바꿔요. 새로 생기는 글자도 자동으로 바꿔요.
@@ -712,7 +764,10 @@ async function applyTranslations() {
   if (trMode === "orig" || !els.length) { status.textContent = ""; return; }
   const tl = trMode, queue = [...els];
   if (tl === "both") fillEnTitles(run);
-  let done = 0, failed = 0;
+  // 아직 번역 안 된 답들을 언어마다 한 번에 묶어 보내요 (답마다 따로 보내면 요청이 너무 많아져요)
+  const origs = [...new Set(els.map((el) => el.dataset.orig))];
+  (tl === "both" ? ["ko", "en"] : [tl]).forEach((x) => translateMany(origs, x).forEach((p) => p.catch(() => {})));
+  let done = 0, failed = 0, busy = false;
   const worker = async () => {
     while (queue.length && run === trRun) {
       const el = queue.shift(), orig = el.dataset.orig;
@@ -723,7 +778,9 @@ async function applyTranslations() {
         el.innerHTML = html;
       } catch (err) {
         console.error(err); failed++;
-        if (el.isConnected) el.innerHTML = `${NT(orig)}<span class="orig">번역하지 못했어요 (인터넷 연결 확인)</span>`;
+        if (err.busy) busy = true;
+        const why = err.offline ? "번역하지 못했어요 (인터넷 연결 확인)" : "번역 서버가 잠시 바빠요. 조금 뒤에 다시 번역해요";
+        if (el.isConnected) el.innerHTML = `${NT(orig)}<span class="orig">${why}</span>`;
       } finally {
         el.classList.remove("tr-loading");
         done++;
@@ -731,9 +788,11 @@ async function applyTranslations() {
           if (done < els.length) status.textContent = `번역 중… ${done}/${els.length}`;
           else if (!failed) { status.textContent = "번역 완료"; trAuto = 0; }
           else {
-            status.innerHTML = `<span>${failed}개 번역 실패</span> <button type="button" class="tr-retry">다시 시도</button>`;
+            status.innerHTML = `<span>${failed}개 번역 실패</span>${busy ? " <span>번역 서버가 잠시 바빠요</span>" : ""} <button type="button" class="tr-retry">다시 시도</button>`;
             // 실패하면 잠시 뒤 저절로 한 번 더 해 봐요 (모니터로 보여 줄 때 누르지 않아도 되게)
-            if (trAuto < 3) { trAuto++; setTimeout(() => run === trRun && applyTranslations(), 5000); }
+            // 서버가 막혔을 때는 막힘이 풀릴 때까지 기다렸다가 해요
+            const wait = busy ? Math.max(5000, trBlockedUntil - Date.now() + 1000) : 5000;
+            if (trAuto < 3) { trAuto++; setTimeout(() => run === trRun && applyTranslations(), wait); }
           }
         }
       }
@@ -741,7 +800,7 @@ async function applyTranslations() {
   };
   await Promise.all([1, 2, 3, 4].map(worker));
 }
-$("#tr-status").addEventListener("click", (e) => { if (e.target.closest(".tr-retry")) { trAuto = 0; applyTranslations(); } });
+$("#tr-status").addEventListener("click", (e) => { if (e.target.closest(".tr-retry")) { trAuto = 0; trBlockedUntil = 0; applyTranslations(); } });
 window.addEventListener("online", () => { trAuto = 0; if (trMode !== "orig") applyTranslations(); });
 
 /* ============ 🧭 탭 ============ */
@@ -1157,12 +1216,18 @@ async function submitStory(isPrivate, pin = "") {
     };
     // 비공개로 올릴 때만 비밀번호를 암호처럼 바꿔서 저장해요
     const pinData = pin ? await (async () => { const pinSalt = randomSalt(); return { pinSalt, pinHash: await hashPin(pin, pinSalt) }; })() : {};
-    if (editing) {
-      await updateDoc(doc(db, "posts", editingPostId), { family: [member], private: isPrivate, v: POST_V, ...pinData });
-    } else {
-      const ref = await addDoc(postsCol, {
-        v: POST_V, familyName: "", family: [member], private: isPrivate, ...pinData, hearts: 0, timestamp: new Date()
-      });
+    // 답을 한국어·영어로 한 번 번역해서 같이 저장해요. 고칠 때도 새로 번역해서 예전 번역을 바꿔요
+    const tr = await pretranslate(member.answers).catch(() => null);
+    if (tr) member.tr = tr;
+    const write = () => (editing
+      ? updateDoc(doc(db, "posts", editingPostId), { family: [member], private: isPrivate, v: POST_V, ...pinData })
+      : addDoc(postsCol, { v: POST_V, familyName: "", family: [member], private: isPrivate, ...pinData, hearts: 0, timestamp: new Date() }));
+    // 혹시 서버 규칙이 번역 칸을 막으면 번역 없이 다시 올려요 (글이 안 올라가는 일은 없게)
+    const ref = await write().catch((err) => {
+      if (err?.code !== "permission-denied" || !member.tr) throw err;
+      delete member.tr; return write();
+    });
+    if (!editing) {
       // 이 휴대폰에서 쓴 글로 기억해요 (공개 글은 이 휴대폰에서만 수정할 수 있어요)
       store.set("my-posts", [...store.get("my-posts", []), ref.id]);
     }
@@ -1213,6 +1278,7 @@ function resetJourney() {
 /* ============ 💌 모두의 이야기 (카드 한 장씩) ============ */
 onSnapshot(query(postsCol, orderBy("timestamp", "desc")), (snap) => {
   allPosts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  useStoredTr(allPosts);
   renderFeed();
 }, (err) => {
   console.error(err);
