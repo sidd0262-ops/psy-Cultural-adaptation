@@ -788,7 +788,7 @@ async function applyTranslations() {
           if (done < els.length) status.textContent = `번역 중… ${done}/${els.length}`;
           else if (!failed) { status.textContent = "번역 완료"; trAuto = 0; }
           else {
-            status.innerHTML = `<span>${failed}개 번역 실패</span>${busy ? " <span>번역 서버가 잠시 바빠요</span>" : ""} <button type="button" class="tr-retry">다시 시도</button>`;
+            status.innerHTML = `<span>${failed}개 번역 실패</span>${busy ? " · <span>번역 서버가 잠시 바빠요</span>" : ""} <button type="button" class="tr-retry">다시 시도</button>`;
             // 실패하면 잠시 뒤 저절로 한 번 더 해 봐요 (모니터로 보여 줄 때 누르지 않아도 되게)
             // 서버가 막혔을 때는 막힘이 풀릴 때까지 기다렸다가 해요
             const wait = busy ? Math.max(5000, trBlockedUntil - Date.now() + 1000) : 5000;
