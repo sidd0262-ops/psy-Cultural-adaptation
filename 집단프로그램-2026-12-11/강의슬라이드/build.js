@@ -191,8 +191,7 @@ add([
       circle(x + 0.22, y + 0.2, 0.45, { fill: LAV }),
       text(x + 0.22, y + 0.2, 0.45, 0.45, [P(String(i + 1), { s: 16, b: true, align: "center" })], { valign: "middle" }),
       text(x + 0.8, y + 0.2, 3.35, 0.45, [P(t, { s: 15, b: true, c: BLUE })], { valign: "middle" }),
-      text(x + 0.25, y + 0.75, 3.85, 0.95, [P(en, { s: 14, sa: 2 }), K(ko, { s: 11 }),
-        ...(i === 2 ? [{ runs: [P("If never, write “None.”", { s: 10.5, b: true, c: BLUE }), K("  없다면 ‘없어요’", { s: 10.5, c: BLUE })] }] : [])]),
+      text(x + 0.25, y + 0.75, 3.85, 0.95, [P(en, { s: 14, sa: 2 }), K(ko, { s: 11 })]),
     ];
   }),
 ], "앱 '나의 이야기'의 4가지 질문: 이주 배경 · 지지 자원 · 차별 경험 · 내게 필요한 것. 3번은 없다면 '없어요'라고 써도 된다. (약 2분)");
