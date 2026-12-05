@@ -1,0 +1,8 @@
+{
+  "name": "lecture-slides",
+  "private": true,
+  "description": "12/11 lecture slides builder",
+  "dependencies": {
+    "pptxgenjs": "^4.0.1"
+  }
+}
