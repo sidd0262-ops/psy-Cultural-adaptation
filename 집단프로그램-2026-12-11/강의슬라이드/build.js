@@ -266,7 +266,7 @@ async function writePptx(out) {
         sl.addText(runsOf(e.paras), { x: e.x, y: e.y, w: e.w, h: e.h, margin: 0, valign: e.valign, align: e.align, isTextBox: true, fit: "none" });
       }
     }
-    if (s.notes) sl.addNotes(s.notes);
+    // 발표자 노트는 넣지 않아요 (12/5 사용자 요청). 아래 notes 글은 기록으로만 남겨 둠
   }
   await pres.writeFile({ fileName: out });
 }
