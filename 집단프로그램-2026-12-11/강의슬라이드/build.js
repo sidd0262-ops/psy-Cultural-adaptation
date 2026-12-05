@@ -224,6 +224,32 @@ add([
   { ...box(1.6, 4.3, 6.8, 0.78, { r: 0.39 }), label: [P("Up next: How-to video → Let's try the app together!", { s: 16, b: true, align: "center" }), K("다음: 사용 안내 영상을 보고, 함께 앱을 해 봐요!", { s: 12, align: "center" })] },
 ], "앱 2단계 '나의 지금 마음 확인하기' 막대 소개(4단계 + 사이 자리). 이어서 사용 안내 영상으로 넘어간다. (약 1분)");
 
+// 17. 영상 보기
+add([
+  ...title("Let's Watch the How-to Video", "사용 안내 영상 함께 보기"),
+  box(2.2, 1.5, 5.6, 2.75, { fill: LAV, line: INK, lw: 1.5, r: 0.22 }),
+  circle(4.4, 2.27, 1.2, { fill: BLUE, line: null }),
+  text(4.4, 2.27, 1.2, 1.2, [P("▶", { s: 40, c: WHITE, align: "center" })], { valign: "middle" }),
+  text(1.5, 4.45, 7.0, 0.8, [P("4 min 25 sec · English voice · English & Korean subtitles", { s: 16, b: true, align: "center", sa: 2 }),
+    K("4분 25초 · 영어 음성 · 영어·한국어 자막", { s: 12, align: "center" })]),
+  fig("man", 0.75, 3.4, 1.65), fig("curly", 8.65, 3.35, 1.7),
+], "여기서 사용설명서.mp4 를 함께 봐요 (4분 25초). 구글 슬라이드에서는 삽입 → 동영상 → 구글 드라이브로 영상을 이 자리에 넣을 수 있어요.");
+
+// 18. 앱 QR 코드
+const STEPS = [["Open your phone camera", "휴대폰 카메라를 켜요"], ["Point it at the QR code", "QR 코드를 비춰요"], ["Tap the link that appears", "화면에 뜨는 링크를 눌러요"]];
+add([
+  ...title("Scan the QR Code", "휴대폰 카메라로 QR 코드를 찍어 주세요"),
+  box(0.85, 1.45, 3.0, 3.0, { fill: WHITE, line: INK, lw: 1.5, r: 0.2 }),
+  img("assets/qr.png", 1.0, 1.6, 2.7, 2.7),
+  text(0.45, 4.6, 3.8, 0.35, [P("sidd0262-ops.github.io/psy-Cultural-adaptation", { s: 10.5, c: SUB, align: "center" })]),
+  ...STEPS.flatMap(([en, ko], i) => [
+    circle(4.6, 1.55 + i * 0.85, 0.52, { fill: LAV }),
+    text(4.6, 1.55 + i * 0.85, 0.52, 0.52, [P(String(i + 1), { s: 18, b: true, align: "center" })], { valign: "middle" }),
+    text(5.35, 1.5 + i * 0.85, 4.0, 0.65, [P(en, { s: 18, b: true, sa: 0 }), K(ko, { s: 12 })], { valign: "middle" }),
+  ]),
+  { ...box(4.6, 4.2, 4.8, 0.78, { r: 0.39 }), label: [P("Then: Avatar → How I feel now → My story", { s: 13, b: true, align: "center" }), K("그다음: 아바타 → 지금 마음 → 나의 이야기", { s: 11, align: "center" })] },
+], "각자 휴대폰 카메라로 QR 코드를 찍어 앱에 들어가요. QR이 안 되면 아래 주소를 직접 입력. 늦게 온 분도 이 화면으로 들어올 수 있어요.");
+
 // ---------- pptx 쓰기 ----------
 async function writePptx(out) {
   const pres = new pptxgen();

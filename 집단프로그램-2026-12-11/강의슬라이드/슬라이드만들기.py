@@ -51,6 +51,13 @@ with sync_playwright() as pw:
         page.screenshot(path=str(ASSETS / f"{name}.png"), omit_background=True)
     br.close()
 
+# 앱 QR 코드
+import qrcode
+APP_URL = "https://sidd0262-ops.github.io/psy-Cultural-adaptation/"
+q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=20, border=1)
+q.add_data(APP_URL); q.make(fit=True)
+q.make_image(fill_color="black", back_color="white").save(ASSETS / "qr.png")
+
 subprocess.run(["node", "build.js"], cwd=HERE, check=True)
 
 # 클라우드(구글 슬라이드)에서 잘 열리게 ZIP 안의 폴더 항목을 뺌
