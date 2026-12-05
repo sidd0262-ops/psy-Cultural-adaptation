@@ -1,6 +1,6 @@
 // ✈️ 문화적응 여정 — 오프라인 지원 (앱 화면만 저장, 이야기 데이터는 항상 최신으로)
-const CACHE = "journey-v46";
-const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "journey-v47";
+const SHELL = ["./", "index.html", "style.css", "app.js", "i18n/en.json", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

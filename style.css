@@ -504,3 +504,6 @@ p .ui-chip, li .ui-chip { display: inline-block; vertical-align: 1px; padding: 0
 @media (prefers-reduced-motion: reduce) {
   .spec-avatar, .done-sheet .av-big, .deck { animation: none !important; transition: none !important; scroll-behavior: auto; }
 }
+
+/* 영어 화면에서는 단계 이름 옆 (영어 이름)을 숨겨요: Assimilation (Assimilation)처럼 두 번 보이지 않게 */
+html:not([lang="ko"]) .ko-only { display: none; }

@@ -375,7 +375,8 @@ function bindPinInput(el) { el.addEventListener("input", () => { el.value = el.v
 
 /* ============ 🌐 언어 (한국어 · English) ============ */
 const UI_LANGS = [["ko", "한국어"], ["en", "English"]];
-let uiLang = store.get("ui-lang", "ko");
+const phoneKo = () => (navigator.languages || [navigator.language || ""]).some((l) => /^ko(-|$)/i.test(l || ""));
+let uiLang = store.get("ui-lang", null) || (phoneKo() ? "ko" : "en");
 if (!UI_LANGS.some(([c]) => c === uiLang)) { uiLang = "en"; store.set("ui-lang", uiLang); }
 const langGridHTML = () => `<div class="lang-grid notranslate" translate="no">${UI_LANGS.map(([c, n]) =>
   `<button type="button" data-ui-lang="${c}" class="${c === uiLang ? "on" : ""}">${n}</button>`).join("")}</div>`;
@@ -443,8 +444,17 @@ function skipEl(el) {
   const c = el.closest('[translate="no"], .notranslate, script, style, textarea, svg');
   return !!c && c !== document.documentElement;
 }
-function collectItems() {
+// skipBlocks: 문장 덩어리 안의 글자는 덩어리째 번역하니까 하나씩 따로 번역하지 않아요 (조각 번역 방지)
+function collectItems(skipBlocks = false) {
   const items = [];
+  const memo = new Map();
+  const inBlock = (el) => {
+    for (let a = el; a && a !== document.body; a = a.parentElement) {
+      if (!memo.has(a)) memo.set(a, isSentenceBlock(a) && !hasNoTr(a));
+      if (memo.get(a)) return true;
+    }
+    return false;
+  };
   const add = (st, valid, set, auto, el) => {
     if (!/\p{L}/u.test(st.orig)) return;
     const m = st.orig.match(/^(\s*)([\s\S]*?)(\s*)$/);
@@ -453,7 +463,7 @@ function collectItems() {
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     const p = n.parentElement;
-    if (!p || skipEl(p) || p.closest("[data-tr-dict]")) continue;
+    if (!p || skipEl(p) || p.closest("[data-tr-dict]") || (skipBlocks && inBlock(p))) continue;
     let st = tState.get(n);
     if (!st || n.nodeValue !== st.shown) { st = { orig: n.nodeValue, shown: n.nodeValue }; tState.set(n, st); }
     add(st, () => tState.get(n) === st && n.nodeValue === st.shown, (s) => { st.shown = s; n.nodeValue = s; }, !!p.closest(".qb"), p);
@@ -491,28 +501,63 @@ function isBlockOnly(el) {
   return HANGUL.test(el.textContent);
 }
 const isSentenceBlock = (el) => isBlockOnly(el) && !(el.parentElement && isBlockOnly(el.parentElement));
+// 번역하면 안 되는 부분(별명·버튼 모양 등)이 든 덩어리는 통째로 Google에 보내지 않아요 (사전에 있을 때만 바꿔요)
+const hasNoTr = (el) => !!el.querySelector('[translate="no"], .notranslate');
+// 🔢 영어 규칙: 숫자가 바뀌는 문장·단계 이름이 든 칸은 사전 대신 규칙으로 바꿔요
+const EN_STAGE = { 주변화: "Marginalization", 분리: "Separation", 동화: "Assimilation", 통합: "Integration" };
+const ST = "(주변화|분리|동화|통합)";
+function enRule(s) {
+  let m;
+  const people = (n) => (n === "1" ? "1 person" : `${n} people`);
+  if ((m = s.match(/^지금 (\d+)명의 이야기가 모여 있어요\.$/))) return `${people(m[1])} shared a story so far.`;
+  if ((m = s.match(/^지금까지 <b>(\d+)명<\/b>이 이야기를 나눴어요\.$/))) return `So far, <b>${people(m[1])}</b> shared a story.`;
+  if ((m = s.match(/^(\d+)번 질문에 답해 주세요$/))) return `Please answer question ${m[1]}`;
+  if ((m = s.match(/^(🤍|❤️) 공감 (\d+)$/))) return `${m[1]} Me too ${m[2]}`;
+  if ((m = s.match(/^색 (#[0-9A-Fa-f]{6})$/))) return `Color ${m[1]}`;
+  if ((m = s.match(/^번역 중… (\d+)\/(\d+)$/))) return `Translating… ${m[1]}/${m[2]}`;
+  if ((m = s.match(/^(\d+)개 번역 실패$/))) return `${m[1]} could not be translated`;
+  if ((m = s.match(/^원문 · (.+)$/))) return `Original · ${m[1]}`;
+  if ((m = s.match(/^지금은 <b>(비공개|공개)<\/b> 상태예요\.$/))) return `This story is <b>${m[1] === "공개" ? "public" : "private"}</b> now.`;
+  if ((m = s.match(new RegExp(`^${ST}와 ${ST} 사이(?: (\\d+)개)?$`)))) return `Between ${EN_STAGE[m[1]]} and ${EN_STAGE[m[2]]}${m[3] ? `: ${m[3]}` : ""}`;
+  if ((m = s.match(new RegExp(`^${ST} (\\d+)개$`)))) return `${EN_STAGE[m[1]]}: ${m[2]}`;
+  // 단계 이름이 든 칸 (막대 이름표·자리 표시·설명 머리): 이름만 바꿔서 한글이 하나도 안 남으면 써요
+  const t = s.replace(new RegExp(ST, "g"), (w) => EN_STAGE[w]).replace(/사이/g, "(in between)")
+    .replace(/내 위치/g, "My spot").replace(/<b>(\d+)<\/b>개/g, "<b>$1</b>");
+  return HANGUL.test(t) ? null : t;
+}
+const ruleTr = (tl, s) => (tl === "en" ? enRule(s) : null);
+// 사전에도 규칙에도 없는 문장 덩어리는 조각내지 않고 문장 통째로 Google 번역해요
+const autoBlocks = new Map();
+const blockTr = (tl, dict, key) => (tl === "ko" ? null : dict?.get(key) ?? ruleTr(tl, key) ?? autoBlocks.get(`${tl}|${key}`) ?? null);
 const bState = new WeakMap();
 function applyDictBlocks(tl, dict) {
+  const pending = new Map();
   for (const el of document.body.querySelectorAll("*")) {
     if (skipEl(el)) continue;
     const st = bState.get(el);
     if (st && el.dataset.trDict) {
       if (el.innerHTML === st.shown) {
-        const want = tl === "ko" ? null : dict?.get(st.key);
+        const want = blockTr(tl, dict, st.key);
         if (want == null) { el.innerHTML = st.orig; delete el.dataset.trDict; bState.delete(el); }
         else if (want !== st.tr) { el.innerHTML = want; st.tr = want; st.shown = el.innerHTML; }
         continue;
       }
       delete el.dataset.trDict; bState.delete(el);
     }
-    if (tl === "ko" || !dict || el.closest("[data-tr-dict]") || !isSentenceBlock(el)) continue;
-    const key = normKey(el.innerHTML), tr = dict.get(key);
-    if (tr == null) continue;
+    if (tl === "ko" || el.closest("[data-tr-dict]") || !isSentenceBlock(el)) continue;
+    const key = normKey(el.innerHTML), tr = blockTr(tl, dict, key);
+    if (tr == null) { if (!hasNoTr(el)) pending.set(key, normKey(el.textContent)); continue; }
     const orig = el.innerHTML;
     el.innerHTML = tr;
     el.dataset.trDict = "1";
     bState.set(el, { orig, key, tr, shown: el.innerHTML });
   }
+  if (!pending.size) return;
+  const keys = [...pending.keys()];
+  Promise.allSettled(translateMany(keys.map((k) => pending.get(k)), tl, "ko")).then((rs) => {
+    rs.forEach((r, i) => r.status === "fulfilled" && r.value?.t && autoBlocks.set(`${tl}|${keys[i]}`, esc(r.value.t)));
+    if (uiLang === tl && rs.some((r) => r.status === "fulfilled")) applyDictBlocks(tl, dict);
+  });
 }
 function seedDictTexts(tl, dict) {
   if (!dict || dict.__seeded) return;
@@ -524,10 +569,12 @@ async function translatePage() {
   const dict = tl === "ko" ? null : await loadDict(tl);
   if (uiLang !== tl) return;
   applyDictBlocks(tl, dict);
-  const items = collectItems();
+  const items = collectItems(tl !== "ko");
   if (tl === "ko") { items.forEach((it) => it.st.shown !== it.st.orig && it.set(it.st.orig)); return; }
   const apply = (it, t) => { if (uiLang === tl && it.valid()) { const s = it.pre + t + it.post; if (s !== it.st.shown) it.set(s); } };
-  const ui = items.filter((it) => !it.auto), answers = items.filter((it) => it.auto);
+  // 규칙으로 바꿀 수 있는 글자(숫자가 든 문장·단계 이름)는 바로 바꿔요
+  const left = items.filter((it) => { if (it.auto) return true; const r = ruleTr(tl, it.core); if (r == null) return true; apply(it, r); return false; });
+  const ui = left.filter((it) => !it.auto), answers = left.filter((it) => it.auto);
   seedDictTexts(tl, dict);
   await seedTypeNames(tl);
   const ps = translateMany(ui.map((it) => it.core), tl, "ko").map((p, i) => p.then((r) => apply(ui[i], r.t)));
@@ -562,6 +609,10 @@ if (new URLSearchParams(location.search).has("harvest")) {
     return seen.size;
   };
   window.__harvestDump = () => [...seen.values()];
+  // 평소에는 열기 어려운 창(안내 책자·완료 창)도 모을 수 있게 열어 줘요 (글은 올리지 않아요)
+  window.__openGuide = (name) => openGuide(name);
+  window.__openDone = (editing, isPrivate) => openDoneSheet(normAv(me.avatar), editing, isPrivate);
+  window.__openPin = () => openPinSheet();
 }
 
 let pageTimer;
@@ -650,7 +701,7 @@ $$(".tab").forEach((t) => (t.onclick = () => showTab(t.dataset.tab)));
 
 /* ============ 📖 안내 문구 ============ */
 const typeListHTML = () => `<ul class="type-list">${TYPES.map((t, k) =>
-  `<li style="${typeStyle(k)}"><b>${t.emoji} ${t.key}</b><small> (${t.en})</small><br>${t.desc}</li>`).join("")}</ul>`;
+  `<li style="${typeStyle(k)}"><b>${t.emoji} ${t.key}</b><small class="ko-only notranslate" translate="no"> (${t.en})</small><br>${t.desc}</li>`).join("")}</ul>`;
 
 // 💡 알아 두세요 (안내 = 노란 상자)
 const SPECTRUM_LIST = `<ul class="dot-list">
@@ -897,7 +948,7 @@ function renderSpectrum() {
 }
 function specDescHTML() {
   const p = me.pos;
-  const one = (i, mine) => `<div class="spec-desc" style="${typeStyle(i)}"><div class="sd-h">${TYPES[i].emoji} ${TYPES[i].key} <small>(${TYPES[i].en})</small>${mine ? `<span class="sd-mine">내 위치</span>` : ""}</div>${TYPES[i].desc}</div>`;
+  const one = (i, mine) => `<div class="spec-desc" style="${typeStyle(i)}"><div class="sd-h">${TYPES[i].emoji} ${TYPES[i].key} <small class="ko-only notranslate" translate="no">(${TYPES[i].en})</small>${mine ? `<span class="sd-mine">내 위치</span>` : ""}</div>${TYPES[i].desc}</div>`;
   if (specStage !== null) return one(specStage, p === specStage + 1);
   if (p === null) return "";
   if (!isHalf(p)) return one(p - 1, true);
