@@ -486,7 +486,7 @@ async function pretranslate(answers) {
     if (r.status !== "fulfilled" || !r.value?.t) return;
     const k = idx[j];
     tr[TR_LANGS[li]][k] = r.value.t;
-    tr.src[k] ||= r.value.src || "";
+    if (!tr.src[k]) tr.src[k] = r.value.src || "";
     ok = true;
   }));
   return ok ? tr : null;
