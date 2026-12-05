@@ -71,14 +71,14 @@ add([
   box(0.6, 1.55, 5.7, 3.35, { fill: LAV }),
   text(0.95, 1.85, 5.05, 2.9, [
     P("A professional psychological support team", { s: 22, b: true, sa: 10 }),
-    P("Counseling experts and Ph.D.s in psychology", { s: 16, sa: 4 }),
-    K("상담 전공자와 심리학 박사로 구성된 전문 심리 지원 팀이에요.", { s: 13, sa: 14 }),
+    P("Counseling psychology majors and their supervising professor", { s: 16, sa: 4 }),
+    K("상담심리 전공자와 지도 교수로 이루어진 팀이에요.", { s: 13, sa: 14 }),
     P("Caring for hearts beyond cultures", { s: 17, b: true, c: BLUE, sa: 2 }),
     K("문화를 넘어 마음을 돌봅니다", { s: 13 }),
   ]),
   fig("woman", 6.95, 2.25, 1.75), fig("curly", 7.85, 2.2, 1.8), fig("man", 8.75, 2.15, 1.85),
   bubble("Salam", 6.75, 1.6, 0.95, { fill: LAV }),
-], "마음프로젝트 팀 소개: 상담 전공자와 심리학 박사로 구성된 전문 심리 지원 팀. (약 1분)");
+], "마음프로젝트 팀 소개: 상담심리 전공자와 지도 교수로 이루어진 팀. (약 1분)");
 
 // 4. 우리의 목표
 const goal = (x, emoji, en, ko, den, dko) => [
