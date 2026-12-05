@@ -219,9 +219,10 @@ details.note-fold[open] summary { margin-bottom: 6px; }
 .note-open { margin-top: 18px; }
 .q-about { margin: 4px 0 16px; background: #F6F8FF; border-radius: 14px; padding: 10px 14px; font-size: 0.9rem; }
 .q-about-title { font-weight: 700; color: #3D4AA8; }
-.def-list { margin: 8px 0 0; display: grid; gap: 4px; }
-.def-list > div { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px; align-items: baseline; }
-.def-list dt { font-weight: 700; color: #3D4AA8; }
+/* 왼쪽 칸은 가장 긴 낱말에 맞춰 넓어져요 (영어 등으로 바뀌어도 낱말이 중간에 잘리지 않게) */
+.def-list { margin: 8px 0 0; display: grid; grid-template-columns: fit-content(45%) 1fr; gap: 4px 10px; align-items: baseline; }
+.def-list > div { display: contents; }
+.def-list dt { font-weight: 700; color: #3D4AA8; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .def-list dd { margin: 0; }
 
 /* ============ 🎉 완료 (팝업) ============ */
@@ -514,3 +515,13 @@ p .ui-chip, li .ui-chip { display: inline-block; vertical-align: 1px; padding: 0
 
 /* 영어 화면에서는 단계 이름 옆 (영어 이름)을 숨겨요: Assimilation (Assimilation)처럼 두 번 보이지 않게 */
 html:not([lang="ko"]) .ko-only { display: none; }
+/* 영어 등: 좁은 칸의 긴 낱말(Marginalization·Headphones 등)은 글자 중간에서 그냥 잘리지 않고 하이픈(-)으로 나눠요 */
+html:not([lang="ko"]) :is(.spec-label b, .av-lab, .av-tabs button, .tab, .pf-labels span) {
+  overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto;
+}
+html:not([lang="ko"]) .spec-label b { font-size: 0.8rem; }
+html:not([lang="ko"]) .pf-labels span { white-space: normal; line-height: 1.2; padding: 0 1px; }
+@media (max-width: 380px) {
+  html:not([lang="ko"]) .spec-label b { font-size: 0.72rem; }
+  html:not([lang="ko"]) .pf-labels { font-size: 0.64rem; }
+}

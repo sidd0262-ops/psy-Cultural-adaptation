@@ -522,6 +522,8 @@ const isSentenceBlock = (el) => isBlockOnly(el) && !(el.parentElement && isBlock
 const hasNoTr = (el) => !!el.querySelector('[translate="no"], .notranslate');
 // 🔢 영어 규칙: 숫자가 바뀌는 문장·단계 이름이 든 칸은 사전 대신 규칙으로 바꿔요
 const EN_STAGE = { 주변화: "Marginalization", 분리: "Separation", 동화: "Assimilation", 통합: "Integration" };
+// 좁은 칸(막대 아래 이름표 등)용: 칸이 모자랄 때만 이 자리에서 하이픈(-)으로 나뉘어요 (­ = 보이지 않는 나눔 표시)
+const EN_STAGE_SHY = { 주변화: "Mar­gin­al­i­za­tion", 분리: "Sep­a­ra­tion", 동화: "As­sim­i­la­tion", 통합: "In­te­gra­tion" };
 const ST = "(주변화|분리|동화|통합)";
 function enRule(s) {
   let m;
@@ -529,6 +531,7 @@ function enRule(s) {
   if ((m = s.match(/^지금 (\d+)명의 이야기가 모여 있어요\.$/))) return `${people(m[1])} shared a story so far.`;
   if ((m = s.match(/^지금까지 <b>(\d+)명<\/b>이 이야기를 나눴어요\.$/))) return `So far, <b>${people(m[1])}</b> shared a story.`;
   if ((m = s.match(/^(\d+)번 질문에 답해 주세요$/))) return `Please answer question ${m[1]}`;
+  if ((m = s.match(/^전체 <b>(\d+)<\/b>$/))) return `All <b>${m[1]}</b>`;
   if ((m = s.match(/^(🤍|❤️) 공감 (\d+)$/))) return `${m[1]} Me too ${m[2]}`;
   if ((m = s.match(/^색 (#[0-9A-Fa-f]{6})$/))) return `Color ${m[1]}`;
   if ((m = s.match(/^번역 중… (\d+)\/(\d+)$/))) return `Translating… ${m[1]}/${m[2]}`;
@@ -538,7 +541,7 @@ function enRule(s) {
   if ((m = s.match(new RegExp(`^${ST}와 ${ST} 사이(?: (\\d+)개)?$`)))) return `Between ${EN_STAGE[m[1]]} and ${EN_STAGE[m[2]]}${m[3] ? `: ${m[3]}` : ""}`;
   if ((m = s.match(new RegExp(`^${ST} (\\d+)개$`)))) return `${EN_STAGE[m[1]]}: ${m[2]}`;
   // 단계 이름이 든 칸 (막대 이름표·자리 표시·설명 머리): 이름만 바꿔서 한글이 하나도 안 남으면 써요
-  const t = s.replace(new RegExp(ST, "g"), (w) => EN_STAGE[w]).replace(/사이/g, "(in between)")
+  const t = s.replace(new RegExp(ST, "g"), (w) => EN_STAGE_SHY[w]).replace(/사이/g, "(in between)")
     .replace(/내 위치/g, "My spot").replace(/<b>(\d+)<\/b>개/g, "<b>$1</b>");
   return HANGUL.test(t) ? null : t;
 }
@@ -992,7 +995,7 @@ function renderSpectrum() {
     <div class="spec-track" id="spec-track">
       <div class="spec-zones">${TYPES.map((_, i) => `<i style="${typeStyle(i)}"></i>`).join("")}</div>
       <div class="spec-stops">${POSITIONS.map((x) => `<button type="button" class="spec-stop ${isHalf(x) ? "half" : ""} ${x === p ? "on" : ""}" style="left:${posLeft(x)}%" data-pos="${x}" aria-label="${isHalf(x) ? `${TYPES[Math.floor(x) - 1].key}와 ${TYPES[Math.floor(x)].key} 사이` : TYPES[x - 1].key}"></button>`).join("")}</div>
-      <div class="spec-avatar ${p === null ? "wait" : ""}" id="spec-avatar" style="left:${posLeft(p ?? 2.5)}%">${avatarSVG(me.avatar)}</div>
+      <div class="spec-avatar ${p === null ? "wait" : ""}" id="spec-avatar" style="left:${posLeft(p ?? 1)}%">${avatarSVG(me.avatar)}</div>
     </div>
     <div class="spec-labels">${TYPES.map((t, i) => `<button type="button" class="spec-label ${specStage === i ? "on" : ""}" style="${typeStyle(i)}" data-stage="${i}"><span class="emo">${t.emoji}</span><b>${t.key}</b></button>`).join("")}</div>
     <p class="spec-help">단계 이름을 누르면 아래에 설명이 나와요.</p>
@@ -1061,9 +1064,17 @@ $("#back-btn").onclick = () => { goStep("#step-avatar"); renderBuilder(); };
 $("#edit-cancel").onclick = () => { resetJourney(); toast("수정을 그만뒀어요"); };
 
 /* ============ 💾 임시 저장 ============ */
-function saveDraft() { if (!editingPostId) store.set("draft-v2", me); }
+// 쓰던 이야기는 이번 방문(이 탭) 동안만 기억해요. 새로 들어오면 빈칸으로 시작 —
+// 같은 기기를 여러 사람이 써도 앞 사람의 별명·답이 남지 않게 (예전에는 기기에 계속 남았음)
+const draftStore = {
+  get(k) { try { const v = sessionStorage.getItem(k); return v === null ? null : JSON.parse(v); } catch { return null; } },
+  set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { sessionStorage.removeItem(k); } catch {} }
+};
+store.del("draft-v2");  // 예전 방식으로 기기에 남아 있던 쓰던 이야기 지우기
+function saveDraft() { if (!editingPostId) draftStore.set("draft-v2", me); }
 function loadDraft() {
-  const d = store.get("draft-v2");
+  const d = draftStore.get("draft-v2");
   if (d && (d.name || d.answers?.some(Boolean))) {
     me = { ...freshMe(), ...d, avatar: normAv(d.avatar), answers: [0, 1, 2, 3].map((k) => d.answers?.[k] || "") };
     if (!POSITIONS.includes(me.pos)) me.pos = null;
@@ -1195,7 +1206,7 @@ function openDoneSheet(avatar, editing, isPrivate) {
 
 function resetJourney() {
   me = freshMe(); editingPostId = null; editingHasPin = false; specStage = null;
-  store.del("draft-v2");
+  draftStore.del("draft-v2");
   renderBuilder(); goStep("#step-avatar");
 }
 
