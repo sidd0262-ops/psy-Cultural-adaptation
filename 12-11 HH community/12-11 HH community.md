@@ -15,6 +15,7 @@
 | `2. 타임라인/` | 참가자용 순서 그림 + 진행팀용 진행표 | [순서 그림](https://drive.google.com/file/d/1brHHXy9CG5okn61QvRX11UaaA2PGterr/view) | `python 타임라인만들기.py` |
 | `3. 관계자용 타임라인/` | HH 관계자·마음프로젝트 팀원용 문서 | [구글 문서](https://docs.google.com/document/d/1YbZLEWq8R3de9-cH7-VDJQK5ys2s6w66xVW7_9LUG8A/edit) | (구글 문서에서 직접 고침) |
 | `4. 계획안/` | 팀·교수님용 한 장 계획안 | [구글 문서](https://docs.google.com/document/d/1k0TCUy6-IdwHBqIi0AZTiB3CI__A0ABb8IoFKP17sso/edit) | (구글 문서에서 직접 고침) |
+| `4. 계획안/` | 관계자 안내 (약식 한 장) | [구글 문서](https://docs.google.com/document/d/1batppDKBuVYwY6Sha5oH2Ewh6RkBUOPif8OhJ3qJrQc/edit) | (구글 문서에서 직접 고침) |
 | `5. 강의 슬라이드/` | 교수님 강의 17장 | [구글 슬라이드](https://docs.google.com/presentation/d/1QeaDdNhI3fr5Np74gstSns_7mufnnsXHHvTus7ELGQ8/edit) | `python 슬라이드만들기.py` |
 | `6. 사용설명서 영상/` | 앱 사용법 영상 (영어 화면) | [영상 (1차 판)](https://drive.google.com/file/d/11x3IWJZm3CoFdxrmrUSv7gDd1zUff8Bi/view) | `python 영상만들기.py` |
 | `7. QR 화면/` | 큰 화면에 띄울 QR | — | `python QR화면만들기.py` |
@@ -56,6 +57,7 @@
 - "원하는 만큼만 이야기해도 돼요" 문구는 빼기로 함
 
 ## 3. 관계자용 타임라인
+- 맨 위 "Cultural Adaptation Group Counseling · HH community × 마음프로젝트 · 관계자용" 줄은 12/7에 지움 (구글 문서도)
 - 받는 사람: HH 관계자 · 마음프로젝트 팀원. 원본 `관계자용타임라인.html` → 구글 문서
 - 내용: 한눈에 보기, 시간표(큰 화면 칸 포함), HH에 부탁드릴 것, 팀이 준비할 것, 역할 표, 자료 링크
 - 장소 = 함께하는 교회. 역할 담당은 비워 둠 (팀에서 채우기)
@@ -65,6 +67,7 @@
 - **구글 문서가 최신** — 12/7에 사용자가 직접 고침(제목·대상·담당자 이름·유의점·준비). 이름이 들어가서 원본 html에는 옮기지 않음 (장소·인원만 같이 고침)
 - 개요 · 목적 · 진행 순서(담당) · 운영 시 유의점 · 준비·점검 · 기대 효과. 장소·인원은 비워 둠
 - 구글 문서는 HTML의 여백 설정을 무시해서, 한 장을 넘으면 문장을 줄여서 맞춤
+- **관계자 안내 (약식)** `계획안_약식_관계자안내.html` → 구글 문서 "12/11(금) 문화적응 집단상담 프로그램 안내" (관계자 공유 폴더에 넣음, 12/7). 계획안을 간추려 "이런 프로그램이구나" 정도만: 한눈에 보기 · 이런 프로그램이에요 · 진행 순서. 이름·유의점·준비는 뺌. A4, 위아래 여백 1.8cm로 한 장
 
 ## 5. 강의 슬라이드
 - 원본 `강의슬라이드.pptx` (17장, 영어 중심 + 한국어, 앱과 같은 4단계 색·이모지)
