@@ -525,3 +525,15 @@ html:not([lang="ko"]) .pf-labels span { white-space: normal; line-height: 1.2; p
   html:not([lang="ko"]) .spec-label b { font-size: 0.72rem; }
   html:not([lang="ko"]) .pf-labels { font-size: 0.64rem; }
 }
+
+/* 이야기 번역 창: 이 컴퓨터에서 번역하기 (PC용 크롬에서만 보여요) */
+.local-tr { margin-top: 18px; padding-top: 14px; border-top: 1px dashed #e3e6ef; }
+.local-tr .muted { margin: 4px 0 10px; }
+.local-tr .btn { width: 100%; margin: 0; }
+.local-tr #local-st { margin: 8px 0 0; min-height: 1.3em; }
+.local-tr .local-more { margin-top: 14px; }
+.local-langs { display: flex; flex-wrap: wrap; gap: 6px; }
+.lang-chip { border: 1px solid #dfe3ee; background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 0.88rem; color: var(--sub); cursor: pointer; }
+.lang-chip.on { background: #eaf7ee; border-color: #bfe5cb; color: #2f7a47; cursor: default; }
+.lang-chip.on::after { content: " ✓"; }
+.lang-chip.busy { opacity: 0.55; }

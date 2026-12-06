@@ -1,7 +1,7 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
 import {
   getFirestore, collection, addDoc, onSnapshot, query, orderBy,
-  deleteDoc, doc, getDocs, updateDoc, increment
+  deleteDoc, doc, getDocs, updateDoc, increment, deleteField
 } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
 /* ============ 🔥 Firebase (기존과 동일 — 기존 이야기가 그대로 보여요) ============ */
@@ -461,7 +461,9 @@ function translateMany(texts, tl, sl = "auto") {
   if (chunk.length) chunks.push(chunk);
   for (const c of chunks) {
     const strs = [...new Set(c.map((i) => texts[i]))];
-    const one = () => Promise.all(strs.map((s) => fetchTrRetry([s], tl, sl).then((r) => r[0])));
+    // PC용 크롬이면 먼저 이 컴퓨터 안의 번역기로, 안 되면(지원 안 하는 언어 등) Google 번역으로
+    const google = (s) => fetchTrRetry([s], tl, sl).then((r) => r[0]);
+    const one = () => Promise.all(strs.map((s) => (sl === "auto" && LOCAL_OK ? localTranslate(s, tl).catch(() => google(s)) : google(s))));
     // 막혔거나 인터넷이 끊겼으면 하나씩 다시 보내지 않아요
     const p = (strs.length > 1 && !strs.some((s) => s.includes("\n"))
       ? fetchTr(strs, tl, sl).catch((err) => (err.busy || err.offline ? Promise.reject(err) : one())) : one())
@@ -474,10 +476,78 @@ function translateMany(texts, tl, sl = "auto") {
 }
 const translateText = (text, tl) => translateMany([text], tl)[0];
 
-// 올릴 때 쓴 사람의 휴대폰이 답을 한국어·영어로 한 번만 번역해서 글과 같이 저장해요 (member.tr).
-// 모두의 이야기는 저장된 번역을 꺼내 보여 주기만 해서, 모니터 한 대가 번역 서버에 요청을 몰아 보내지 않아요.
-// 번역이 안 되면(6초 넘게 걸리거나 실패) 원문만 저장하고, 그 글은 볼 때 번역해요.
+// 저장된 번역: 글의 tr = { orig: 원문 답 4개, ko: [...], en: [...], src: [...] }
+// - 올릴 때 쓴 사람의 기기가 번역에 성공하면 같이 저장해요 (pretranslate)
+// - PC용 크롬(모니터)은 번역이 없는 글을 이 컴퓨터 안에서 번역해서 저장해 줘요 (backfillTr)
+// 모두의 이야기는 저장된 번역을 꺼내 보여 줘서, 휴대폰도 번역 서버에 묻지 않아요.
+// orig와 지금 답이 다르면(고친 글) 그 번역은 쓰지 않아요.
 const TR_LANGS = ["ko", "en"];
+
+/* 💻 이 컴퓨터 안의 번역기 (PC용 크롬 138 이상). 번역 서버에 묻지 않아서 막히지 않고, 글이 밖으로 나가지 않아요.
+   처음 한 번은 언어별 번역 파일을 받아야 해요 → 이야기 번역 창의 [이 컴퓨터에서 번역 준비하기] */
+const LOCAL_OK = "Translator" in self && "LanguageDetector" in self;
+// 크롬 번역기가 지원하는 언어 중 이주민이 많이 쓰는 언어 (필리핀어·몽골어·우즈베크어·네팔어 등은 지원 안 함 → Google 번역)
+const LOCAL_LANGS = ["ko", "en", "vi", "zh", "zh-Hant", "ja", "th", "id", "ru", "hi", "bn", "es", "fr", "ar", "tr", "uk", "pt", "de"];
+const localCode = (c) => {
+  c = String(c || "");
+  if (/^zh/i.test(c)) return /hant|tw|hk|mo/i.test(c) ? "zh-Hant" : "zh";
+  return c.split("-")[0].toLowerCase();
+};
+let detectorP = null;
+const localTrs = new Map();
+function getDetector() {
+  if (!detectorP) detectorP = LanguageDetector.create().catch((e) => { detectorP = null; throw e; });
+  return detectorP;
+}
+function localPair(src, tl) {
+  const k = `${src}>${tl}`;
+  if (!localTrs.has(k)) localTrs.set(k, Translator.availability({ sourceLanguage: src, targetLanguage: tl })
+    .then((a) => { if (a !== "available") throw trErr("not-ready"); return Translator.create({ sourceLanguage: src, targetLanguage: tl }); })
+    .catch((e) => { localTrs.delete(k); throw e; }));
+  return localTrs.get(k);
+}
+async function localTranslate(text, tl) {
+  const [best] = await (await getDetector()).detect(text);
+  if (!best || best.detectedLanguage === "und" || best.confidence < 0.3) throw trErr("unknown-lang");
+  const src = localCode(best.detectedLanguage);
+  if (src === tl) return { t: text, src: best.detectedLanguage };
+  // 바로 가는 번역 파일이 없으면 영어를 거쳐요 (예: 베트남어 → 영어 → 한국어). 그래서 언어마다 '그 언어↔영어' 파일 하나면 돼요
+  const want = (e) => { if (LOCAL_LANGS.includes(src)) wantLangs.add(src); throw e; };
+  const direct = await localPair(src, tl).catch(() => null);
+  let t;
+  if (direct) t = await direct.translate(text);
+  else if (src !== "en" && tl !== "en") {
+    const toEn = await localPair(src, "en").catch(want);
+    t = await (await localPair("en", tl)).translate(await toEn.translate(text));
+  } else t = await (await localPair(src, tl).catch(want)).translate(text);
+  if (!t || !t.trim()) throw new Error("empty translation");
+  return { t, src: best.detectedLanguage };
+}
+async function localStatus() {
+  if (!LOCAL_OK) return "none";
+  try {
+    const a = await Promise.all([["ko", "en"], ["en", "ko"]].map(([s, t]) => Translator.availability({ sourceLanguage: s, targetLanguage: t })));
+    return a.every((x) => x === "available") ? "ready" : "not";
+  } catch { return "none"; }
+}
+// 번역 파일은 언어마다 하나예요 (영어를 받으면 한국어↔영어가 같이 준비돼요).
+// 크롬은 화면을 한 번 누를 때 언어 하나만 받게 해 줘요 → 반드시 누른 그 순간에 불러야 해요
+const pairFor = (code) => ({ sourceLanguage: code, targetLanguage: code === "en" ? "ko" : "en" });
+async function langReady(code) {
+  try { return (await Translator.availability(pairFor(code))) === "available"; } catch { return false; }
+}
+function prepLang(code) {
+  store.set("local-tr", true);  // 이 컴퓨터는 모니터로 쓰기로 함 → 아래 '자동 받기'를 켜요
+  return Translator.create(pairFor(code)).then(() => true, (e) => { console.warn("번역 파일 받기 실패", code, e); return false; });
+}
+// 자동 받기: 준비 버튼을 누른 컴퓨터에서, 아직 받지 않은 언어의 글이 있으면 화면을 누를 때(◀ ▶ 등) 그 언어를 받아요
+const wantLangs = new Set();
+document.addEventListener("click", () => {
+  if (!LOCAL_OK || !wantLangs.size || !store.get("local-tr", false)) return;
+  const code = wantLangs.values().next().value;
+  wantLangs.delete(code);
+  prepLang(code).then((ok) => { if (ok) { backfillTr(); if (trMode !== "orig") applyTranslations(); } });
+}, true);
 async function pretranslate(answers) {
   const idx = answers.map((a, i) => (a ? i : -1)).filter((i) => i >= 0);
   if (!idx.length) return null;
@@ -485,7 +555,7 @@ async function pretranslate(answers) {
   const run = Promise.all(TR_LANGS.map((tl) => Promise.allSettled(translateMany(texts, tl))));
   const res = await Promise.race([run, new Promise((r) => setTimeout(r, 6000, null))]);
   if (!res) return null;
-  const tr = { ko: answers.map(() => ""), en: answers.map(() => ""), src: answers.map(() => "") };
+  const tr = { orig: answers.slice(), ko: answers.map(() => ""), en: answers.map(() => ""), src: answers.map(() => "") };
   let ok = false;
   res.forEach((rs, li) => rs.forEach((r, j) => {
     if (r.status !== "fulfilled" || !r.value?.t) return;
@@ -497,17 +567,54 @@ async function pretranslate(answers) {
   return ok ? tr : null;
 }
 // 서버에서 받은 글의 저장된 번역을 번역 기억(trCache)에 넣어요 → 볼 때 번역 서버에 묻지 않아요
+const postAnswers = (p) => (((p.family || [])[0] || {}).answers || []).map((a) => a || "");
+// 이 글의 답 하나(i)에 맞는 저장된 번역 (예전 형식 family[0].tr도 읽어요)
+function storedTrAt(p, i) {
+  const a = postAnswers(p)[i];
+  const tr = p.tr && p.tr.orig?.[i] === a ? p.tr : ((p.family || [])[0] || {}).tr;
+  return tr && TR_LANGS.every((tl) => tr[tl]?.[i]) ? tr : null;
+}
+const hasFullTr = (p) => postAnswers(p).every((a, i) => !a || storedTrAt(p, i));
 function useStoredTr(posts) {
-  for (const p of posts) for (const m of p.family || []) {
-    if (!m.tr) continue;
-    (m.answers || []).forEach((a, i) => {
-      if (!a) return;
-      TR_LANGS.forEach((tl) => {
-        const t = m.tr[tl]?.[i];
-        if (t) trCache.set(trKey(tl, "auto", a), { t, src: m.tr.src?.[i] || "" });
-      });
-    });
-  }
+  for (const p of posts) postAnswers(p).forEach((a, i) => {
+    const tr = a && storedTrAt(p, i);
+    if (tr) TR_LANGS.forEach((tl) => trCache.set(trKey(tl, "auto", a), { t: tr[tl][i], src: tr.src?.[i] || "" }));
+  });
+}
+// PC용 크롬(모니터): 번역이 없는 글을 이 컴퓨터 안에서 번역해 저장해 줘요 → 휴대폰에서도 바로 번역이 보여요.
+// 이 컴퓨터 안 번역기로만 해요 (Google 번역 서버에 요청을 몰아 보내지 않게)
+const trSaveTried = new Set();
+let backfilling = false, backfillAgain = false;
+async function backfillTr() {
+  if (!LOCAL_OK || (await localStatus()) !== "ready") return;
+  if (backfilling) { backfillAgain = true; return; }
+  backfilling = true;
+  try {
+    do {
+      backfillAgain = false;
+      for (const p of allPosts) {
+        const answers = postAnswers(p);
+        if (!answers.some(Boolean) || hasFullTr(p)) continue;
+        const sig = p.id + "|" + answers.join("\u0001");
+        if (trSaveTried.has(sig)) continue;
+        trSaveTried.add(sig);
+        const tr = { orig: answers, ko: answers.map(() => ""), en: answers.map(() => ""), src: answers.map(() => "") };
+        try {
+          for (const [i, a] of answers.entries()) {
+            if (!a) continue;
+            for (const tl of TR_LANGS) {
+              const r = await localTranslate(a, tl);
+              tr[tl][i] = r.t; tr.src[i] = tr.src[i] || r.src;
+              trCache.set(trKey(tl, "auto", a), r);
+            }
+          }
+        } catch { continue; }  // 이 컴퓨터가 지원하지 않는 언어가 있으면 저장하지 않아요
+        saveTrCache();
+        try { await updateDoc(doc(db, "posts", p.id), { tr }); }
+        catch (err) { console.warn("번역 저장 실패", err); }
+      }
+    } while (backfillAgain);
+  } finally { backfilling = false; }
 }
 
 /* ============ 🌐 앱 화면 번역 ============ */
@@ -727,10 +834,46 @@ $("#tr-btn").onclick = () => {
     <p class="muted center">여러 나라 언어로 쓴 이야기를 한 언어로 모아 봐요. (Google 번역)</p>
     <p class="muted center"><b>한국어 + English</b>는 두 언어를 함께 보여 줘요. 모니터로 함께 볼 때 좋아요.</p>
     <div class="action-list">${TR_OPTS.map((o) =>
-      `<button type="button" class="btn ${o.v === trMode ? "btn-primary" : "btn-soft"}" data-tr="${o.v}">${o.label}</button>`).join("")}</div>`);
+      `<button type="button" class="btn ${o.v === trMode ? "btn-primary" : "btn-soft"}" data-tr="${o.v}">${o.label}</button>`).join("")}</div>
+    ${LOCAL_OK ? `<div class="local-tr">
+      <div class="field-label">이 컴퓨터에서 번역하기</div>
+      <p class="muted">PC용 크롬은 번역 서버 없이 이 컴퓨터 안에서 번역할 수 있어요. 막히지 않아요. 큰 화면에 띄울 컴퓨터에서 행사 전에 한 번 눌러 주세요.</p>
+      <button type="button" class="btn btn-soft" id="local-prep">이 컴퓨터에서 번역 준비하기</button>
+      <p class="muted center" id="local-st" aria-live="polite"></p>
+      <div class="field-label local-more">다른 언어도 준비하기 (누를 때마다 한 언어씩)</div>
+      <div class="local-langs notranslate" translate="no">${LOCAL_LANGS.filter((c) => c !== "ko" && c !== "en").map((c) =>
+        `<button type="button" class="lang-chip" data-local-lang="${c}">${esc(langName(c))}</button>`).join("")}</div>
+    </div>` : ""}`);
   $$("#sheet-body [data-tr]").forEach((b) => (b.onclick = () => {
     trMode = b.dataset.tr; store.set("tr-mode", trMode);
     closeSheet(); renderTrSeg(); renderFeed();
+  }));
+  const prep = $("#local-prep"), st = $("#local-st");
+  if (!prep) return;
+  const READY = "✅ 이 컴퓨터에서 번역할 수 있어요";
+  const after = () => { backfillTr(); if (trMode !== "orig") applyTranslations(); };
+  const showChips = () => $$("#sheet-body [data-local-lang]").forEach(async (b) => b.classList.toggle("on", await langReady(b.dataset.localLang)));
+  localStatus().then((s) => { if (st.isConnected && !st.textContent) st.textContent = s === "ready" ? READY : "아직 준비하지 않았어요"; });
+  showChips();
+  // 기본: 영어 파일 하나로 한국어↔영어가 준비돼요
+  prep.onclick = () => {
+    prep.disabled = true;
+    st.textContent = "준비 중…";
+    prepLang("en").then(async () => {
+      prep.disabled = false;
+      const ok = (await localStatus()) === "ready";
+      if (st.isConnected) st.textContent = ok ? READY : "준비하지 못했어요. 크롬을 최신으로 업데이트해 주세요";
+      if (ok) after();
+    });
+  };
+  $$("#sheet-body [data-local-lang]").forEach((b) => (b.onclick = () => {
+    if (b.classList.contains("on")) return;
+    b.classList.add("busy");
+    prepLang(b.dataset.localLang).then(async (ok) => {
+      b.classList.remove("busy");
+      b.classList.toggle("on", ok && (await langReady(b.dataset.localLang)));
+      if (ok) after();
+    });
   }));
 };
 
@@ -1219,15 +1362,15 @@ async function submitStory(isPrivate, pin = "") {
     // 비공개로 올릴 때만 비밀번호를 암호처럼 바꿔서 저장해요
     const pinData = pin ? await (async () => { const pinSalt = randomSalt(); return { pinSalt, pinHash: await hashPin(pin, pinSalt) }; })() : {};
     // 답을 한국어·영어로 한 번 번역해서 같이 저장해요. 고칠 때도 새로 번역해서 예전 번역을 바꿔요
-    const tr = await pretranslate(member.answers).catch(() => null);
-    if (tr) member.tr = tr;
+    let tr = await pretranslate(member.answers).catch(() => null);
+    const trData = () => (tr ? { tr } : editing ? { tr: deleteField() } : {});
     const write = () => (editing
-      ? updateDoc(doc(db, "posts", editingPostId), { family: [member], private: isPrivate, v: POST_V, ...pinData })
-      : addDoc(postsCol, { v: POST_V, familyName: "", family: [member], private: isPrivate, ...pinData, hearts: 0, timestamp: new Date() }));
+      ? updateDoc(doc(db, "posts", editingPostId), { family: [member], private: isPrivate, v: POST_V, ...pinData, ...trData() })
+      : addDoc(postsCol, { v: POST_V, familyName: "", family: [member], private: isPrivate, ...pinData, ...trData(), hearts: 0, timestamp: new Date() }));
     // 혹시 서버 규칙이 번역 칸을 막으면 번역 없이 다시 올려요 (글이 안 올라가는 일은 없게)
     const ref = await write().catch((err) => {
-      if (err?.code !== "permission-denied" || !member.tr) throw err;
-      delete member.tr; return write();
+      if (err?.code !== "permission-denied" || !tr) throw err;
+      tr = null; return write();
     });
     if (!editing) {
       // 이 휴대폰에서 쓴 글로 기억해요 (공개 글은 이 휴대폰에서만 수정할 수 있어요)
@@ -1282,6 +1425,7 @@ onSnapshot(query(postsCol, orderBy("timestamp", "desc")), (snap) => {
   allPosts = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   useStoredTr(allPosts);
   renderFeed();
+  backfillTr();
 }, (err) => {
   console.error(err);
   $("#board-count").textContent = err?.code === "permission-denied"
