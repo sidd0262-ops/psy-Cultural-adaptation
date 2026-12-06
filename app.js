@@ -506,11 +506,25 @@ function localPair(src, tl) {
     .catch((e) => { localTrs.delete(k); throw e; }));
   return localTrs.get(k);
 }
+// 크롬의 언어 알아보기는 아주 짧은 낱말에서 자주 틀려요 (예: "응원" → 아이슬란드어, "쉼" → 중국어).
+// 그래서 글자 모양으로 확실한 언어(한글·일본 가나·태국 글자)는 먼저 정하고, 나머지만 크롬에게 물어요
+function guessLang(text, found) {
+  const letters = text.replace(/[\s\d\p{P}\p{S}]/gu, "");
+  const share = (re) => (letters.match(re) || []).length / (letters.length || 1);
+  if (share(/[가-힣ㄱ-ㆎ]/g) >= 0.5) return "ko";
+  if (share(/[぀-ヿ]/g) > 0) return "ja";
+  if (share(/[฀-๿]/g) >= 0.5) return "th";
+  const [best] = found;
+  if (best && best.detectedLanguage !== "und" && best.confidence >= 0.3) return best.detectedLanguage;
+  // "Hi", "OK"처럼 짧은 영어: 영어가 두 번째 안에 있고 영어 글자만 있으면 영어로 봐요
+  if (/^[\x20-\x7e]+$/.test(text) && found.slice(0, 2).some((x) => x.detectedLanguage === "en")) return "en";
+  return null;
+}
 async function localTranslate(text, tl) {
-  const [best] = await (await getDetector()).detect(text);
-  if (!best || best.detectedLanguage === "und" || best.confidence < 0.3) throw trErr("unknown-lang");
-  const src = localCode(best.detectedLanguage);
-  if (src === tl) return { t: text, src: best.detectedLanguage };
+  const lang = guessLang(text, await (await getDetector()).detect(text));
+  if (!lang) throw trErr("unknown-lang");
+  const src = localCode(lang);
+  if (src === tl) return { t: text, src: lang };
   // 바로 가는 번역 파일이 없으면 영어를 거쳐요 (예: 베트남어 → 영어 → 한국어). 그래서 언어마다 '그 언어↔영어' 파일 하나면 돼요
   const want = (e) => { if (LOCAL_LANGS.includes(src)) wantLangs.add(src); throw e; };
   const direct = await localPair(src, tl).catch(() => null);
@@ -521,7 +535,7 @@ async function localTranslate(text, tl) {
     t = await (await localPair("en", tl)).translate(await toEn.translate(text));
   } else t = await (await localPair(src, tl).catch(want)).translate(text);
   if (!t || !t.trim()) throw new Error("empty translation");
-  return { t, src: best.detectedLanguage };
+  return { t, src: lang };
 }
 async function localStatus() {
   if (!LOCAL_OK) return "none";
