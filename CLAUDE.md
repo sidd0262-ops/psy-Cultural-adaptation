@@ -75,6 +75,7 @@ Windows PC에서 작업한 커밋:
    - 구글 자동 번역이 문장을 조각내고(동화 → fairy tale 등) 어색했음 → 사람이 다듬은 사전 `i18n/en.json`(243문장)
    - 사전에 없는 문장도 통째로 번역(`applyDictBlocks`의 `autoBlocks`), 숫자 들어간 문장은 `enRule` 규칙으로 영어. 별명 등 `translate="no"` 안은 번역 안 함(`hasNoTr`)
    - 처음 들어올 때 폰 언어가 한국어가 아니면 영어로 시작(`phoneKo`). 영어일 땐 `.ko-only`(예: "(Marginalization)" 덧붙임) 숨김. 캐시 v47
+   - (12/7) 첫 팝업 "편한 언어를 골라 주세요"가 사전에 없어 구글 번역이 막히면 한국어로 남던 것 → 사전에 넣어 늘 "Choose your language". 한국어 폰은 한국어로 열리는 것 아이폰 시크릿 탭으로 확인(사용자). 캐시 v58
    - 화면 문구를 바꾸면 `i18n/en.json`도 같이 고친다 (안 고치면 그 문장만 구글 번역으로 나옴). 원문 목록은 `?harvest`로 다시 모음
 16. (2026-12-05, Windows) 모두의 이야기 **한국어 + English 함께 보기** (이야기 번역 `trMode = "both"`, `bothHTML`·`fillEnTitles`, `posBadge(p, true)`). 번역 실패 시 자동 재시도·"다시 시도"·온라인 복귀 시 다시 번역. 3번 질문 작은 안내 삭제. 캐시 v49
    - 12/11 모니터용: 그 컴퓨터에서 "한국어 + English"를 한 번 고르면 유지됨
