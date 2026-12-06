@@ -395,9 +395,11 @@ function langName(code, inLang = uiLang === "ko" ? "ko" : "en") {
 // 답변을 하나씩 따로 보내 언어를 각각 알아낸 뒤 번역해요.
 let trMode = store.get("tr-mode", "orig");
 if (!["orig", "ko", "en", "both"].includes(trMode)) trMode = "orig";
-const trCache = new Map(store.get("tr-cache", []));
+// 번역 기억. 12/6: 여러 언어를 한 묶음으로 보내 언어를 잘못 알아본 결과가 남아 있어서 새 이름으로 다시 시작해요
+store.del("tr-cache");
+const trCache = new Map(store.get("tr-cache-2", []));
 let saveTimer;
-function saveTrCache() { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.set("tr-cache", [...trCache.entries()].slice(-2500)), 400); }
+function saveTrCache() { clearTimeout(saveTimer); saveTimer = setTimeout(() => store.set("tr-cache-2", [...trCache.entries()].slice(-2500)), 400); }
 const trKey = (tl, sl, text) => (sl === "auto" ? `${tl}|${text}` : `${tl}|${sl}>${text}`);
 const inflight = new Map();
 
@@ -449,8 +451,11 @@ function translateMany(texts, tl, sl = "auto") {
   });
   const chunks = [];
   let chunk = [], len = 0;
+  // 원래 언어를 Google이 알아보게 할 때(auto)는 하나씩 따로 보내요.
+  // 묶어 보내면 묶음 전체를 한 언어로 봐서, 영어 답이 한국어 묶음에 섞이면 '한국어'로 잘못 알아봐요
+  const maxN = sl === "auto" ? 1 : 40;
   for (const i of todo) {
-    if (chunk.length && (len + texts[i].length > 1500 || chunk.length >= 40)) { chunks.push(chunk); chunk = []; len = 0; }
+    if (chunk.length && (len + texts[i].length > 1500 || chunk.length >= maxN)) { chunks.push(chunk); chunk = []; len = 0; }
     chunk.push(i); len += texts[i].length + 1;
   }
   if (chunk.length) chunks.push(chunk);
@@ -764,9 +769,6 @@ async function applyTranslations() {
   if (trMode === "orig" || !els.length) { status.textContent = ""; return; }
   const tl = trMode, queue = [...els];
   if (tl === "both") fillEnTitles(run);
-  // 아직 번역 안 된 답들을 언어마다 한 번에 묶어 보내요 (답마다 따로 보내면 요청이 너무 많아져요)
-  const origs = [...new Set(els.map((el) => el.dataset.orig))];
-  (tl === "both" ? ["ko", "en"] : [tl]).forEach((x) => translateMany(origs, x).forEach((p) => p.catch(() => {})));
   let done = 0, failed = 0, busy = false;
   const worker = async () => {
     while (queue.length && run === trRun) {
