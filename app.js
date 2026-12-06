@@ -841,6 +841,8 @@ document.addEventListener("click", (e) => {
 });
 
 // 이야기 번역: 작은 버튼 → 누르면 고르는 창 (원문 / 한국어 / English)
+// '다른 언어도 준비하기' 버튼 칸: 나중에 다시 작업하려고 잠시 숨김 (true로 바꾸면 다시 보여요)
+const SHOW_MORE_LANGS = false;
 const TR_OPTS = [{ v: "orig", label: "원문" }, { v: "ko", label: "한국어" }, { v: "en", label: "English" }, { v: "both", label: "한국어 + English" }];
 function renderTrSeg() { $("#tr-cur").textContent = TR_OPTS.find((o) => o.v === trMode)?.label || "원문"; }
 $("#tr-btn").onclick = () => {
@@ -854,9 +856,9 @@ $("#tr-btn").onclick = () => {
       <p class="muted">PC용 크롬은 번역 서버 없이 이 컴퓨터 안에서 번역할 수 있어요. 막히지 않아요. 큰 화면에 띄울 컴퓨터에서 행사 전에 한 번 눌러 주세요.</p>
       <button type="button" class="btn btn-soft" id="local-prep">이 컴퓨터에서 번역 준비하기</button>
       <p class="muted center" id="local-st" aria-live="polite"></p>
-      <div class="field-label local-more">다른 언어도 준비하기 (누를 때마다 한 언어씩)</div>
+      ${SHOW_MORE_LANGS ? `<div class="field-label local-more">다른 언어도 준비하기 (누를 때마다 한 언어씩)</div>
       <div class="local-langs notranslate" translate="no">${LOCAL_LANGS.filter((c) => c !== "ko" && c !== "en").map((c) =>
-        `<button type="button" class="lang-chip" data-local-lang="${c}">${esc(langName(c))}</button>`).join("")}</div>
+        `<button type="button" class="lang-chip" data-local-lang="${c}">${esc(langName(c))}</button>`).join("")}</div>` : ""}
     </div>` : ""}`);
   $$("#sheet-body [data-tr]").forEach((b) => (b.onclick = () => {
     trMode = b.dataset.tr; store.set("tr-mode", trMode);
