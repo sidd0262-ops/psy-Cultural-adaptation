@@ -441,11 +441,28 @@ async function fetchTrRetry(texts, tl, sl) {
     }
   }
 }
+// 번역기에 맡기지 않는 답: 글자가 없는 답(숫자·이모지만)은 그대로, 아주 짧은 흔한 답은 정해 둔 말로
+// (번역기는 "OK" → "승인", "No" → "아니"처럼 짧은 낱말을 어색하게 옮겨요)
+const SHORT_EN = { none: "없어요", nothing: "없어요", no: "없어요", nope: "없어요", "n/a": "없어요", "not yet": "아직 없어요",
+  ok: "괜찮아요", okay: "괜찮아요", yes: "네", hi: "안녕하세요", hello: "안녕하세요",
+  "i don't know": "잘 모르겠어요", "i dont know": "잘 모르겠어요", idk: "잘 모르겠어요", "not sure": "잘 모르겠어요" };
+const SHORT_KO = { "없어요": "None", "없음": "None", "없다": "None", "없습니다": "None", "없어": "None", "없네요": "None",
+  "아직 없어요": "Not yet", "아직": "Not yet", "모르겠어요": "I'm not sure", "잘 모르겠어요": "I'm not sure",
+  "네": "Yes", "예": "Yes", "아니요": "No", "괜찮아요": "I'm okay" };
+function quickTr(text, tl) {
+  if (!text.replace(/[\s\d\p{P}\p{S}]/gu, "")) return { t: text, src: "" };
+  const k = text.trim().toLowerCase().replace(/[.!~…]+$/, "").trim();
+  if (SHORT_EN[k]) return { t: tl === "ko" ? SHORT_EN[k] : text, src: "en" };
+  if (SHORT_KO[k]) return { t: tl === "en" ? SHORT_KO[k] : text, src: "ko" };
+  return null;
+}
 function translateMany(texts, tl, sl = "auto") {
   const out = new Array(texts.length), todo = [];
   texts.forEach((x, i) => {
     const k = trKey(tl, sl, x);
-    if (trCache.has(k)) out[i] = Promise.resolve(trCache.get(k));
+    const quick = sl === "auto" && (tl === "ko" || tl === "en") ? quickTr(x, tl) : null;
+    if (quick) out[i] = Promise.resolve(quick);
+    else if (trCache.has(k)) out[i] = Promise.resolve(trCache.get(k));
     else if (inflight.has(k)) out[i] = inflight.get(k);
     else todo.push(i);
   });
@@ -521,6 +538,8 @@ function guessLang(text, found) {
   return null;
 }
 async function localTranslate(text, tl) {
+  const quick = quickTr(text, tl);
+  if (quick) return quick;
   const lang = guessLang(text, await (await getDetector()).detect(text));
   if (!lang) throw trErr("unknown-lang");
   const src = localCode(lang);
