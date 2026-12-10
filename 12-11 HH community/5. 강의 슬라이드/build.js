@@ -123,8 +123,8 @@ add([
     P("② Do I connect with people in Korea?", { s: 14, sa: 0 }),
     K("한국 사람들과 관계를 맺고 있나요?", { s: 11 }),
   ]),
-  ...cell("sep", 4.95, 1.5, "✓", "✗"), ...cell("int", 7.25, 1.5, "✓", "✓"),
-  ...cell("mar", 4.95, 3.27, "✗", "✗"), ...cell("ass", 7.25, 3.27, "✗", "✓"),
+  ...cell("mar", 4.95, 1.5, "✗", "✗"), ...cell("sep", 7.25, 1.5, "✓", "✗"),   // 12/11: 15번과 같은 순서(주변화→분리→동화→통합)
+  ...cell("ass", 4.95, 3.27, "✗", "✓"), ...cell("int", 7.25, 3.27, "✓", "✓"),
 ], "베리(Berry)의 문화적응 모델. 두 가지 질문(고향 문화 지키기 / 한국 사람들과 관계 맺기)으로 4가지 마음 상태가 나뉜다. 두 질문을 천천히 설명. (약 3분)");
 
 // 8~11. 상태 하나씩
@@ -179,7 +179,7 @@ section("03", "My Story", "나의 이야기", ["4 questions in the app", "앱 �
 const Q = [
   ["The day I decided on Korea", "How did you feel when you decided to come to Korea?", "한국에 오기로 결심했을 때 어떤 마음이었나요?"],
   ["What keeps me going", "What gives you strength when you feel tired in Korea?", "한국에서 지칠 때 나에게 힘이 되는 것은 무엇인가요?"],
-  ["When I felt treated unfairly", "When did you feel discriminated against in Korea for being different?", "한국에서 다르다는 이유로 차별을 느낀 적은 언제인가요?"],
+  ["When I felt treated unfairly", "When have you felt treated unfairly in Korea because you are a foreigner or from another country?", "한국에서 외국인이거나 다른 나라에서 왔다는 이유로 차별을 느낀 적은 언제인가요?"],
   ["What I need now", "What do you need most now for your life in Korea?", "한국에서 살아가는 나에게 지금 가장 필요한 것은 무엇인가요?"],
 ];
 add([
