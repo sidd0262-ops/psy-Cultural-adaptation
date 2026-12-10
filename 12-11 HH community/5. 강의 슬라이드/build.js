@@ -217,8 +217,8 @@ add([
   box(2.2, 1.5, 5.6, 2.75, { fill: LAV, line: INK, lw: 1.5, r: 0.22 }),
   circle(4.4, 2.27, 1.2, { fill: BLUE, line: null }),
   text(4.4, 2.27, 1.2, 1.2, [P("▶", { s: 40, c: WHITE, align: "center" })], { valign: "middle" }),
-  text(1.5, 4.45, 7.0, 0.8, [P("4 min 25 sec · English voice · English & Korean subtitles", { s: 16, b: true, align: "center", sa: 2 }),
-    K("4분 25초 · 영어 음성 · 영어·한국어 자막", { s: 12, align: "center" })]),
+  text(1.5, 4.45, 7.0, 0.8, [P("4 min 22 sec · English voice · English & Korean subtitles", { s: 16, b: true, align: "center", sa: 2 }),
+    K("4분 22초 · 영어 음성 · 영어·한국어 자막", { s: 12, align: "center" })]),
   fig("man", 0.75, 3.4, 1.65), fig("curly", 8.65, 3.35, 1.7),
 ], "여기서 사용설명서.mp4 를 함께 봐요 (4분 25초). 구글 슬라이드에서는 삽입 → 동영상 → 구글 드라이브로 영상을 이 자리에 넣을 수 있어요.");
 
